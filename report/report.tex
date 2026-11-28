@@ -62,7 +62,7 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
 
     This report studies an exact SAT approach to CBMP. It describes direct and order encodings for the label range constraint, pairwise and product encodings for at-most-one (AMO) constraints, incremental reduction of the bandwidth bound, rotation and reflection symmetry breaking, and a heuristic initial upper bound. The experiments compare the SAT approach with CP-SAT, CPLEX MIP, CPLEX CP Optimizer, and Gurobi, and evaluate encoding choices and ablations. The current results are from the recorded benchmark runs; this report does not claim comparisons with tabu search or ITPS.
 
-    The remainder of the paper is organized as follows. Section 2 defines CBMP and SAT. Section 3 presents the encodings and search procedure. Section 4 describes the experiments and their results. Section 5 concludes the report.
+    The remainder of the paper is organized as follows. Section 2 introduces a proper definition of CBMP and SAT. Section 3 presents the method to our exact SAT approach. Section 4 describes experiments pertaining tools, datasets and their results. Section 5 concludes and summarizes the outcome extracted.
 
     % Among exact solution approaches, Boolean Satisfiability (SAT) solving has emerged as a powerful alternative for tackling difficult combinatorial optimization problems. Advances in modern SAT solvers, including conflict-driven clause learning, efficient branching heuristics, and sophisticated preprocessing techniques, have significantly improved their ability to handle large and complex problem instances. By encoding CBMP as a satisfiability problem, the extensive capabilities of state-of-the-art SAT solvers can be leveraged to explore the solution space efficiently and potentially overcome some of the scalability limitations associated with traditional exact methods. This makes SAT-based approaches an attractive direction for solving CBMP.
 
@@ -71,22 +71,22 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
 \section{Background}
 
     \subsection{Problem Definition}
-        Let $G(V,E)$ be a finite undirected graph with vertex set $V$ of size $N$, $C_N$ be a cyclic graph with $N$ vertices and an embedding (also called labelling or arrangement) $\varphi$ of $G$ in $C_N$ be one-on-one mapping from $V$ to $V$. The cyclic bandwidth is then given as:
+        Let $G(V,E)$ be a finite undirected graph with vertex set $V$ of size $N$, $C_N$ be a cyclic graph with $N$ vertices and an embedding (also called labeling or arrangement) $\varphi$ of $G$ in $C_N$ be one-on-one mapping from $V$ to $V$. The cyclic bandwidth is then given as:
         \begin{center}
             $C_b(G, \varphi) = \max\limits_{(u,v)\in E}{|\varphi(u)-\varphi(v)|_N}$
         \end{center}
         with $\varphi(u)$ being a label assigned to vertex $u$ and $|x|_N$ equaling the minimum cycle distance, or $\min(|x|, N-|x|)$.
 
-        The Cyclic Bandwidth Minimization Problem (CBMP)'s objective is to find an embedding $\varphi^* \in Q$ that minimizes the cyclic bandwidth of the graph, where $Q$ is the set of all possible labellings.
+        The Cyclic Bandwidth Minimization Problem (CBMP)'s objective is to find an embedding $\varphi^* \in Q$ that minimizes the cyclic bandwidth of the graph, where $Q$ is the set of all possible labelings. In other words, we seek an arrangement of vertices on the cyclic graph such that the \textbf{largest cyclic distance} between any two connected vertices is minimized.
 
         \begin{figure}
             \centering
             \includegraphics[width=0.8\linewidth]{figs/fig2.1.png}
-            \caption{An example illustrating the problem. (a) contains a finite undirected graphs with vertices from $a$ to $j$ and a labelling to those vertices. (b) contains a cycle graph that has said vertices embedded in and arranged in a clockwise order. The cyclic bandwidth of this embedding $C_b(G,\varphi)$ equals to 4, defined by the edges $(d, e), (e, g)$ and $(i,j)$}
+            \caption{An example illustrating the problem. (a) contains a finite undirected graphs with vertices from $a$ to $j$ and a labeling to those vertices. (b) contains a cycle graph that has said vertices embedded in and arranged in a clockwise order. The cyclic bandwidth of this embedding $C_b(G,\varphi)$ equals to 4, defined by the edges $(d, e), (e, g)$ and $(i,j)$}
             \label{fig:2.1}
         \end{figure}
 
-        \subsection{Boolean Satisfaction}
+        \subsection{Boolean Satisfiability}
             Boolean satisfiability problem, also commonly known as SAT, is a fundamental problem in logic and computer science. It asks whether there exists an assignment of True or False to a Boolean formula's variables to make said formula evaluate to True, in which case the formula is considered to be \textit{satisfiable}. These formulas are built from variables and operators (containing AND, OR, NOT and more) and often written in conjuctive normal form (CNF) - conjuction of several clauses, which are disjunction of literals.
                         
             \begin{itemize}
@@ -109,70 +109,110 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
 \section{Method}
 
     \subsection{Label assignment constraint}
-        Each vertex $u$ corresponds to $N$ label variables $X_u=\left\{x_u^1,x_u^2,\dots,x_u^N\right\}$, where $x_u^k$ is true if vertex $u$ is assigned label $k$. Given $N$ vertices and $N$ unique labels, a valid assignment is one where \textit{each label $k$ is assigned to Exactly One vertex}, which can be expressed as the conjunction of an At Most One (AMO) constraint and an At Least One (ALO) constraint upon the sets of variables corresponding to each label $k$. Specifically, let $X^k = \{x_1^k, x_2^k, \dots, x_N^k\}$ be the variables representing the assignment of label $k$ to each vertex. For each $k$, the constraint is encoded as $\text{AMO}(X^k) \wedge \text{ALO}(X^k)$.
+        Each vertex $u$ is associated with $N$ label variables:
+
+        \begin{center}
+            \(\displaystyle
+            X_u=\left\{x_u^1,x_u^2,\dots,x_u^N\right\}
+            \)
+        \end{center}
+        
+        where $x_u^k$ is true if and only if vertex $u$ is assigned label $k$. Given $N$ vertices and $N$ distinct labels, a valid assignment requires that each label $k$ be assigned to exactly one vertex. This Exactly One (EXO) constraint can be expressed as the conjunction of an At Most One (AMO) constraint and an At Least One (ALO) constraint over the set of variables corresponding to label k $k$. Specifically, let:
+
+        \begin{center}
+            \(\displaystyle
+            X^k = \{x_1^k, x_2^k, \dots, x_N^k\}
+            \)
+        \end{center}
+        
+         denote the variables representing the assignment of label $k$ to the vertices. For each $k$, the EXO constraint is encoded as:
+         
+         \begin{center}
+             \(\displaystyle
+             \text{AMO}(X^k) \wedge \text{ALO}(X^k)
+             \)
+         \end{center}
 
         \subsubsection{At Least One (ALO)}
-            \noindent A single clause can be used to express $\text{ALO}(X^k)$:
-            \begin{equation}
+            A single clause can be used to express $\text{ALO}(X^k)$:
+
+            \begin{center}
+                \(\displaystyle
                 \text{ALO}(X^k) = \bigvee_{u=1}^{N} x_u^k.
-            \end{equation}
+                \)
+            \end{center}
 
         \subsubsection{At Most One (AMO)}
-            \noindent This report discusses 2 ways to encode $\text{AMO}(X^k)$:
+            This section discusses two different approaches to encode $\text{AMO}(X^k)$:
             \begin{itemize}
-                \item \textbf{Pairwise:} explicitly encode that if one variable is true, every other variable must be false:
-                
-                \begin{equation}
+                \item \textbf{Pairwise:} We explicitly encode the constraint that if one variable is true, then every other variable must be false:
+
+                \begin{center}
+                \(\displaystyle
                     \text{AMO}(X^k) = \bigwedge_{u=1}^{N-1}
                     \bigwedge_{v=u+1}^{N}
                     \left(x_u^k \rightarrow \neg x_v^k\right)
-                \end{equation}
+                    \)
+                \end{center}
 
-                Or in CNF:
-                \begin{equation}
+                Or, in CNF:
+                \begin{center}
+                    \(\displaystyle
                     \text{AMO}(X^k) = \bigwedge_{u=1}^{N-1}
                     \bigwedge_{v=u+1}^{N}
                     \left(\neg x_u^k \vee \neg x_v^k\right)
-                \end{equation}
+                    \)
+                \end{center}
+                
+                This encoding uses no auxiliary variables but requires $\binom{N}{2} = O(N^2)$ binary clauses per label.
 
-                It uses no auxiliary variables but needs $\binom{N}{2} = O(N^2)$ binary clauses per label.
+                \item \textbf{Product:} We arrange the $N$ variables in a $p \times q$ grid ($pq \ge N$, typically $p \approx q \approx \lceil\sqrt{N}\rceil$) and introduce row variables $r_1,\dots,r_p$ and column variables $c_1,\dots,c_q$. A variable located in cell $(a,b)$ implies both its row and its column variables:
 
-                \item \textbf{Product:} arrange the $N$ variables in a $p \times q$ grid ($pq \ge N$, typically $p \approx q \approx \lceil\sqrt{N}\rceil$) and introduce row variables $r_1,\dots,r_p$ and column variables $c_1,\dots,c_q$. The variable in cell $(a,b)$ implies both its row and its column:
-                    \begin{equation}
-                        x_{a,b} \rightarrow r_a, \qquad x_{a,b} \rightarrow c_b.
-                    \end{equation}
-                    Then $\text{AMO}(r_1,\dots,r_p)$ and $\text{AMO}(c_1,\dots,c_q)$ are enforced (recursively with the product encoding, or pairwise when small). Two true variables would have to differ in a row or a column, violating one of the two AMO constraints. This uses $O(\sqrt{N})$ auxiliary variables and $O(N)$ clauses per label, far fewer clauses than pairwise for large $N$.
+                \begin{center}
+                \(\displaystyle
+                x_{a,b} \rightarrow r_a \qquad \text{and} \qquad x_{a,b} \rightarrow c_b
+                \)
+                \end{center}    
+                    We then enforce $\text{AMO}(r_1,\dots,r_p)$ and $\text{AMO}(c_1,\dots,c_q)$ recursively using the product encoding (or pairwise encoding for small instances). If two variables are assigned $True$, they must differ in either their row or column index, thereby violating one of the two AMO constraints. This encoding uses $O(\sqrt{N})$ auxiliary variables and $O(N)$ clauses per label, which is significantly fewer than the pairwise encoding for large $N$.
             \end{itemize}
 
 
     \subsection{Label range constraint}
-        Given a graph $G(V,E)$ with $|V|=N$ and a bandwidth upper bound $\text{UB}$, we consider a labelling $\varphi$ valid if every edge satisfies a bandwidth constraint, namely, the distance between the labels of its vertices must be less than $\text{UB}$.
+        Given a graph $G(V,E)$ with $|V|=N$ and a bandwidth upper bound $\text{UB}$, a labeling $\varphi$ is valid if every edge satisfies a bandwidth constraint; that is, the cyclic distance between the labels of its vertices must be less than $\text{UB}$.
         
         Let $\varphi(u)=i$ and $\varphi(v)=j$. In CBMP, labels lie on a circle and the distance between two labels is:
-        \begin{equation}
-            \label{eq:cyclic_distance}
-            d(i,j) = |i-j|_N = \min\bigl(|i-j|,\; N-|i-j|\bigr).
-        \end{equation}
-        An edge $(u,v)\in E$ satisfies the bandwidth constraint if $d(i,j) \le \text{UB}-1$ (equivalently, $d(i,j) < \text{UB}$). The general approach to encoding this constraint involves fixing one vertex's label and applying a \textbf{label range constraint} on the other vertex. Specifically, for each $i$, if $\varphi(u)=i$, then $\varphi(v) \in [i-\text{UB}+1,\, i+\text{UB}-1] \bmod N$.
+        \begin{center}
+            \(\displaystyle
+        \label{eq:cyclic_distance}
+            d(i,j) = |i-j|_N = \min\bigl(|i-j|,\; N-|i-j|\bigr)
+        \)
+        \end{center}
         
-        \vspace{1em}
+        An edge $(u,v)\in E$ satisfies the bandwidth constraint if $d(i,j) \le \text{UB}-1$ (equivalently, $d(i,j) < \text{UB}$). The general approach to encoding this constraint is to fix the label of one vertex and applying a \textbf{label range constraint} on the other vertex. Specifically, for each $i$, if $\varphi(u)=i$, then $\varphi(v) \in [i-\text{UB}+1,\, i+\text{UB}-1] \bmod N$.
 
-        Note that since $d(i,j)$ is symmetric, applying these constraints in one direction ($u \to v$) is sufficient. 
+        Note that since $d(i,j) = d(j,i)$, it is sufficient to encode the constraint in one direction ($u \to v$) for each edge. 
 
-        \paragraph{\textbf{Direct encoding.}}
+        \subsubsection{Direct Encoding}
             The direct encoding explicitly forbids every pair of labels that are too far apart. Specifically, for each edge $(u,v)\in E$ and all assignments $\varphi(u)=i$ and $\varphi(v)=j$:
-            \begin{equation}
-                \neg x_u^i \vee \neg x_v^j \qquad \forall \; 1 \le i,j \le N,\; \text{if} \; d(i,j) \geq \text{UB}.
-            \end{equation}
-
-            \vspace{1em}
-
-            Note that this encoding additionally requires $\text{AMO}(X_u) \wedge \text{ALO}(X_u)$ clauses for every vertex $u$, to ensure that each vertex is assigned exactly one label.
-
-        \paragraph{\textbf{Order encoding.}}
-            The order encoding introduces $N+1$ auxiliary variables \textit{per vertex}: $G_u=\{g_u^1, g_u^2,\dots, g_u^N, g_u^{N+1}\}$, where $g_u^k$ is true if $\varphi(u) \ge k$. The variable $g_v^k$ expresses a left bound $\varphi(v) \geq k$, while its negation $\neg g_v^k$ expresses a right bound $\varphi(v) < k$.
             
-            For example, with $N=6$ and $\varphi(u)=3$:
+            \begin{center}
+                \(\displaystyle
+                \neg x_u^i \vee \neg x_v^j \qquad \forall \; 1 \le i,j \le N,\; \text{if} \; d(i,j) \geq \text{UB}.
+                \)
+            \end{center}
+
+            This encoding additionally requires $\text{AMO}(X_u)$ \text{and} $\text{ALO}(X_u)$ constraints for every vertex $u$ to ensure that exactly one label is assigned to each vertex.
+
+        \subsubsection{Order Encoding}
+            The order encoding introduces $N+1$ auxiliary variables \textit{for each vertex}: 
+
+            \begin{center}
+                \(\displaystyle
+                G_u=\{g_u^1, g_u^2,\dots, g_u^N, g_u^{N+1}\}
+                \)
+            \end{center}
+            
+            where $g_u^k$ is true if $\varphi(u) \ge k$. The variable $g_v^k$ expresses a left bound $\varphi(v) \geq k$, while its negation $\neg g_v^k$ expresses a right bound $\varphi(v) < k$. For example, with $N=6$ and $\varphi(u)=3$:
             \begin{center}
                 \begin{tabular}{c|ccccccc}
                     label $k$ & 1                   & 2                   & 3                   & 4 & 5 & 6 & 7  \\ \hline
@@ -181,65 +221,98 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
                 \end{tabular}
             \end{center}
 
-            \noindent This encoding is composed of 2 components: the consistency clauses and the biconditional clauses.
+            This encoding consists of two components: the consistency clauses and the biconditional clauses.
 
-            \noindent \textit{The consistency clauses:}
-            \begin{equation}
-                g_u^{k+1} \rightarrow g_u^{k} \qquad \forall \; u\in V,\; 1 \le k < N
-            \end{equation}
-            In combination with the constants $g_u^1 = \text{true}$ and $g_u^{N+1} = \text{false}$, these clauses enforce that if $\varphi(u)=k$, then $G_u$ is a series of true variables starting from the constant $g_u^1$ up until $g_u^k$, followed by a series of false variables, bounded by $g_u^{N+1}$.
+            \begin{itemize}
+                \item Consistency clauses:
+                \begin{center}
+                    \(\displaystyle
+                    g_u^{k+1} \rightarrow g_u^{k} \qquad \forall \; u\in V,\; 1 \le k < N
+                    \)
+                \end{center}    
+                In combination with the constants $g_u^1 = \text{true}$ and $g_u^{N+1} = \text{false}$, these clauses enforce that if $\varphi(u)=k$, then $G_u$ is a series of true variables starting from the constant $g_u^1$ up until $g_u^k$, followed by a series of false variables, bounded by $g_u^{N+1}$.
 
-            \vspace{1em}
+                \item Biconditional clauses:
 
-            \noindent \textit{The biconditional clauses:}
-            \begin{equation}
-                x_u^k \leftrightarrow (g_u^k \wedge \neg g_u^{k+1}) \qquad \forall \; u\in V,\; 1 \le k \le N
-            \end{equation}
-            These clauses enforce the relationship between the auxiliary order variables and the label variables.
+                \begin{center}
+                                    \(
+                \displaystyle
+                                x_u^k \leftrightarrow (g_u^k \wedge \neg g_u^{k+1}) \qquad \forall \; u\in V,\; 1 \le k \le N
+                \)
+                \end{center}
 
-            \vspace{1em}
+                These clauses enforce the relationship between the auxiliary order variables and the label variables.
+            \end{itemize}
 
-            Note that, by the \textit{biconditional clauses}, $x_u^k$ is true exactly when $g_u^k$ is true \textit{and} $g_u^{k+1}$ is false, which only happens at the point where $G_u$ switches from true to false. Since the constants $g_u^1 = \text{true}$ and $g_u^{N+1} = \text{false}$ guarantee that a switch exists at some point between $k=1$ and $k=N$, and the \textit{consistency clauses} guarantee that there is only one switch, it follows that exactly one $x_u^k$ is true for each vertex $u$. Therefore, the order encoding also ensures that every vertex is assigned exactly one label as a side effect.
-
-            \vspace{1em}
-
+            Note that, by the \textit{biconditional clauses}, $x_u^k$ is true exactly when $g_u^k$ is true \textit{and} $g_u^{k+1}$ is false, which only happens at the point where $G_u$ changes from true to false. Since the constants $g_u^1 = \text{true}$ and $g_u^{N+1} = \text{false}$ guarantee the existence of a unique transition point between true and false values between $k=1$ and $k=N$, and the \textit{consistency clauses} guarantee that such transition can only happen once, it follows that exactly one $x_u^k$ is true for each vertex $u$. Hence, the order encoding inherently guarantees that every vertex is assigned exactly one label.
+            
             With this encoding, for each edge $(u,v)\in E$ and each label $i$ of $u$, and depending on whether the range of valid labels for $v$ wraps around the circle, the label range constraint can be written as follows:
-            \begin{align}
-                \intertext{\hspace*{\parindent}no wrap $(\text{UB} \le i \le N-\text{UB}+1)$:}
-                x_u^i &\rightarrow g_v^{i-\text{UB}+1} \\
-                x_u^i &\rightarrow \neg g_v^{i+\text{UB}} \\
-                \intertext{\hspace*{\parindent}wraps left $(1 \leq i < \text{UB})$:}
-                x_u^i &\rightarrow (\neg g_v^{i+\text{UB}} \vee g_v^{N+i-\text{UB}+1}) \\
-                \intertext{\hspace*{\parindent}wraps right $(N-\text{UB}+1 < i \leq N)$:}
-                x_u^i &\rightarrow (\neg g_v^{i+\text{UB}-N} \vee g_v^{i-\text{UB}+1})
-            \end{align}
 
-            In the wrapping cases the allowed sets are a union of two intervals, $[1,\,i+\text{UB}-1] \cup [N+i-\text{UB}+1,\,N]$ when wrapping left, and $[1,\,i+\text{UB}-N-1] \cup [i-\text{UB}+1,\,N]$ when wrapping right. The two wrapping cases cannot occur simultaneously when $\text{UB} \le \left\lfloor \frac{N}{2} \right\rfloor$; a larger bound restricts nothing, since $d(i,j) \le \left\lfloor \frac{N}{2} \right\rfloor$ always holds.
+            \begin{itemize}
+                \item No wrap $(\text{UB} \le i \le N-\text{UB}+1)$:
+    
+                \begin{center}
+                    \(\displaystyle
+                    x_u^i \rightarrow g_v^{i-\text{UB}+1}
+                    \qquad \text{and} \qquad x_u^i \rightarrow \neg g_v^{i+\text{UB}}
+                    \)
+                \end{center}
 
-        \paragraph{\textbf{Clause counts.}}
+                \item Wrap in the left $(1 \leq i < \text{UB})$:
+
+                \begin{center}
+                                    \(\displaystyle
+                x_u^i \rightarrow (\neg g_v^{i+\text{UB}} \vee g_v^{N+i-\text{UB}+1})
+                \)
+                \end{center}
+
+                \item Wrap in the right
+
+                \begin{center}
+                    \(\displaystyle
+                    x_u^i \rightarrow (\neg g_v^{i+\text{UB}-N} \vee g_v^{i-\text{UB}+1})
+                    \)
+                \end{center}    
+            \end{itemize}
+
+            In the wrapping cases, the allowed sets are a union of two intervals, $[1,\,i+\text{UB}-1] \cup [N+i-\text{UB}+1,\,N]$ when wrapping left, and $[1,\,i+\text{UB}-N-1] \cup [i-\text{UB}+1,\,N]$ when wrapping right. The two wrapping cases cannot occur simultaneously when $\text{UB} \le \left\lfloor \frac{N}{2} \right\rfloor$; a larger bound does not restrict anything, since $d(i,j) \le \left\lfloor \frac{N}{2} \right\rfloor$ always holds.
+
+        \paragraph{\textbf{Clause counts:}}
             Assuming $\text{UB} \le \left\lfloor \frac{N}{2} \right\rfloor$, the allowed label range of $v$ contains $2\,\text{UB}-1$ labels, so for each of the $N$ potential labels $i\in [1,N]$ of $u$: the direct encoding forbids $N-(2\,\text{UB}-1)$ labels of $v$, therefore $N(N-2\,\text{UB}+1)$ clauses are required \textit{per edge}. Additionally, the direct encoding needs roughly $2N$ $\text{AMO}$ clauses (product encoding) and 1 $\text{ALO}$ clause \textit{per vertex} to ensure that each vertex is assigned exactly one label, so the total number of clauses required is about $|E|\cdot N(N-2\,\text{UB}+1) + N(2N+1)$. The order encoding takes roughly 2 clauses for each of the $N-2\,\text{UB}+2$ potential labels $i\in [\text{UB},N-\text{UB}+1]$ of $u$ that don't cause the valid label range of $v$ to wrap, plus 1 clause for each of the $2(\text{UB}-1)$ wrapping cases, therefore about $2N-2\,\text{UB}+2$ clauses are required \textit{per edge}. In addition, for each vertex $u$, it needs: roughly $N$ consistency clauses, $3N$ biconditional clauses, and 2 clauses for the constants $g_u^1$ and $g_u^{N+1}$, which brings the total to around $|E|\cdot (2N-2\,\text{UB}+2) + N(4N+2)$ clauses. This gives $O(|E|\cdot N^2)$ clauses for the direct encoding and $O(|E|\cdot N + N^2)$ for the order encoding.
 
     \subsection{Finding the minimum bandwidth using Incremental SAT}
-        In order to find the minimum bandwidth of a graph, we repeatedly try to find assignments that satisfiy a shrinking upper bound until a valid assignment no longer exists. In SAT solving terms, we try to solve a sequence of formulas, each enforcing a smaller $\text{UB}$. Each satisfiable result updates $\text{UB}$ to the bandwidth of the assignment found, and the first UNSAT result proves that the current $\text{UB}$ is already minimal.
+        To find the minimum bandwidth of a graph, we iteratively solve SAT instances with decreasing upper bounds. The process terminates when no valid assignment exists. In SAT solving terms, we try to solve a sequence of formulas, each enforcing a smaller upper bound. Whenever a SAT solution is found, the upper bound is updated to the bandwidth of the corresponding assignment. The first UNSAT instance proves that no assignment exists with a smaller bandwidth, and therefore the current upper bound is optimal..
 
-        \vspace{1em}
+        Due to the monotonicity of the order encoding:
 
-        \noindent Due to the monotonicity of the order encoding:
-        \begin{align}
-            &g_u^{k+1} \rightarrow g_u^k \\
-            &\neg g_u^k \rightarrow \neg g_u^{k+1}
-        \end{align}
+
+        \begin{center}
+        \(\displaystyle
+        g_u^{k+1} \rightarrow g_u^k
+        \qquad
+        \text{and}
+        \qquad
+        \neg g_u^k \rightarrow \neg g_u^{k+1}
+        \)
+        \end{center}
         
-        \noindent the clauses for a smaller $\text{UB}$ imply those for previous, larger $\text{UB}$s:
-        \begin{align}
-            &g_v^{k-\text{UB}+1} \rightarrow g_v^{k-\text{UB}} \\
-            &\neg g_v^{k+\text{UB}} \rightarrow \neg g_v^{k+\text{UB}+1}
-        \end{align}
         
-        Therefore, each subsequent formula can be obtained by appending new clauses, which enforce a smaller $\text{UB}$, to the previous formula. As each new formula is just an extension of a formula that the solver has already solved, this enables the same solver instance to be reused to solve them, rather than re-initialized. This technique is known as Incremental SAT, and it allows the solver to retain its internal heuristics and learned clauses across formulas, which can potentially reduce solve times.
+        the clauses for a smaller $\text{UB}$ imply those for previous, larger $\text{UB}$s:
+
+        \begin{center}
+            \(\displaystyle
+            g_v^{k-\text{UB}+1} \rightarrow g_v^{k-\text{UB}}
+            \qquad
+            \text{and}
+            \qquad
+            \neg g_v^{k+\text{UB}} \rightarrow \neg 
+            \)
+        \end{center}
+        
+        Therefore, each subsequent formula is obtained by appending additional clauses that enforce a smaller upper bound. Since each formula extends the previous one, the same SAT solver instance can be reused instead of being reinitialized from scratch. This technique, known as Incremental SAT, allows the solver to retain learned clauses and heuristic information across successive formulas, often reducing solving time.
 
         \paragraph{\textbf{Initial upper bound.}}
-            The search proceeds downwards from an initial upper bound, which is the bandwidth computed from a heuristic assignment (Reverse Cuthill--McKee, RCM).
+            The search begins with an initial upper bound obtained from a heuristic labeling generated using the Reverse Cuthill-McKee (RCM) \cite{cuthill1969rcm} algorithm.
 
         \begin{algorithm}[H]
             \caption{Pseudocode of Incremental SAT for the cyclic bandwidth problem}
@@ -272,46 +345,54 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
         \end{algorithm}
 
     \subsection{Symmetry breaking constraints}
-
-        \vspace{1em}
-
-        \paragraph{\textbf{Indexing convention.}}
+        \subsubsection{Indexing convention}
         The equations in this section use labels $1,\dots,N$, as in the encodings above, while the implementation indexes labels $0,\dots,N-1$. Adding $1$ to every label does not change any cyclic distance, so the two conventions are equivalent.
 
-        \paragraph{\textbf{Rotation symmetry breaking.}}
-        Since rotating an assignment does not change its cyclic bandwidth, every assignment has $N$ equivalent rotations, and the solver would waste time exploring all of them. To remove these, we fix an arbitrary anchor vertex $v_1$ to label 1:
-        \begin{equation}
-            \varphi(v_1) = 1 \leftrightarrow x_{v_1}^1.
-            \label{eq:sb_rotation}
-        \end{equation}
-        Any valid assignment can be rotated to place $v_1$ at label 1 without changing the cyclic bandwidth. Therefore, this constraint removes the rotationally equivalent assignments while still retaining an optimal one.
+        \subsubsection{Rotation symmetry breaking.}
+        Since rotating a labeling does not change its cyclic bandwidth, each solution belongs to an equivalence class of $N$ rotationally symmetric labelings. Without symmetry breaking, the solver may waste time exploring all of them. To eliminate this symmetry, we fix an arbitrary anchor vertex $v_1$​ to label 1:
 
-        \paragraph{\textbf{Reflection symmetry breaking.}}
-        After $\varphi(v_1)=1$ is fixed, the only remaining symmetry of the cycle is reflecting it while keeping label 1 fixed, which maps label 1 to itself and label $k$ to $N+2-k$ for $2 \le k \le N$. To keep only one of the two orientations, we require
-        \begin{equation}
-            \varphi(v_2) < \varphi(v_N).
-            \label{eq:sb_reflection_math}
-        \end{equation}
-        Note that this requires $v_2$ and $v_N$ to be different vertices, which is true when $N \ge 3$. In the order encoding, $g_{v_2}^i$ is true if $\varphi(v_2) \ge i$. Therefore, if $v_N$ has label $i$, then $\varphi(v_2)<i$ must hold, which is encoded as
-        \begin{equation}
+        \begin{center}
+            \(\displaystyle
+            \varphi(v_1) = 1 \leftrightarrow x_{v_1}^1.
+            \)
+        \end{center}
+        
+        Any valid assignment can be rotated to place $v_1$ at label 1 without changing the cyclic bandwidth. Therefore, this constraint removes all rotationally equivalent solutions while preserving at least one optimal solution.
+
+        \subsubsection{Reflection symmetry breaking}
+        After fixing $\varphi(v_1)=1$, the only remaining symmetry is reflection about label 1, which map label 1 to itself and label $k$ to $N+2-k$ for $2 \le k \le N$. To retain only one representative from each reflected pair of solutions, we require:
+        
+        \begin{center}
+
+            \(\displaystyle
+            \varphi(v_2) < \varphi(v_N)
+            \)
+        \end{center}
+        
+        Note that this requires $v_2$ and $v_N$ to be different vertices, which is true when $N \ge 3$. In the order encoding, $g_{v_2}^i$ is true if $\varphi(v_2) \ge i$. Therefore, if $\varphi(v_N) = i$, then $\varphi(v_2)<i$ must hold, which is encoded as
+
+        \begin{center}
+
+            \(\displaystyle
             x_{v_N}^i \rightarrow \neg g_{v_2}^i
             \leftrightarrow (\neg x_{v_N}^i \vee \neg g_{v_2}^i)
-            \quad \forall i \in \{1,\dots,N\}.
-            \label{eq:sb_reflection_clauses}
-        \end{equation}
+            \quad \forall i \in \{1,\dots,N\}
+            \)
+        \end{center}
+        
         All benchmark instances in this report have $N \ge 3$, so this constraint can be applied to all of them.
 
     \subsection{Heuristic initial upper bound}
-        To reduce the number of iterations required to reach the optimum, we start the search from an initial upper bound obtained from the RCM algorithm \citep{cuthill1969rcm}. RCM constructs a breadth-first search assignment starting from a pseudo-peripheral vertex, which is known to produce low envelope and bandwidth on sparse physical graphs.
+        To reduce the number of iterations required to reach the optimum, we start the search from an initial upper bound obtained from the RCM algorithm \citep{cuthill1969rcm}. RCM constructs a breadth-first search assignment starting from a pseudo-peripheral vertex, which is known to produce orderings with small envelope and bandwidth on sparse physical graphs.
 
-        The RCM assignment is evaluated via Eq.~(\ref{eq:cyclic_distance}) to obtain an initial bandwidth $\text{UB}_{\text{rcm}}$. If the heuristic assignment is valid, we set $\text{UB} = \text{UB}_{\text{rcm}}$; otherwise, the search starts from the trivial bound $\text{UB} = \left\lfloor \frac{N}{2} \right\rfloor + 1$.
+        The RCM assignment is evaluated via Eq.~(\ref{eq:cyclic_distance}) to obtain an initial bandwidth $\text{UB}_{\text{rcm}}$. If the heuristic assignment satisfies all constraints, we set $\text{UB} = \text{UB}_{\text{rcm}}$; otherwise, the search starts from the trivial bound $\text{UB} = \left\lfloor \frac{N}{2} \right\rfloor + 1$.
 
 
 \section{Experiments}
 
     \subsection{Experimental Setup}
 
-        The local snapshot contains four disjoint experiment groups with 179 recorded runs in total, summarized in Table~\ref{tab:experiment_groups}. The exact-methods group applies the five exact solving methods listed in Table~\ref{tab:specs} to 28 Harwell-Boeing instances ($9 \le N \le 1104$). The encoding group compares three configurations of the label range encoding and the AMO encoding on four instances. The ablation group evaluates six settings on four instances, and the incumbent-progress group, which tracks the best $\text{UB}$ found so far (the incumbent), contains three runs.
+        The experimental dataset contains four disjoint experiment groups comprising 179 recorded runs in total, summarized in Table~\ref{tab:experiment_groups}. The exact-methods group applies the five exact solving methods listed in Table~\ref{tab:specs} to 28 Harwell-Boeing instances ($9 \le N \le 1104$). The encoding group compares three encoding configuratios of the label range encoding and the AMO encoding on four instances. The ablation group evaluates six settings on four instances. The incumbent-progress group contains three runs that track the progression of the best upper bound (UB) found during the search.
 
         \begin{center}
         \centering
@@ -331,7 +412,7 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
         \end{tabular}
         \end{center}
 
-        The environment and run specifications are given in Table~\ref{tab:specs}; unless stated otherwise, the SAT configuration uses the default specifications listed there. There are no repeated trials, so runtimes are individual observations rather than averages.
+        The environment and run specifications are given in Table~\ref{tab:specs}; unless stated otherwise, the SAT configuration uses the default specifications listed there. No repeated trials were performed; consequently, the reported runtimes represent individual observations rather than averages.
 
         \begin{center}
         \centering
@@ -397,35 +478,37 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
         \end{tabular}
         \end{center}
 
-        SAT proves optimality on 12 of the 28 instances, all with $N \le 85$, and times out on the other 16. On the seven smallest instances ($N \le 39$) the proven optimum equals the optimal cyclic bandwidth reported in the literature. Difficulty does not follow $N$ alone: \texttt{will57} ($N=57$) is solved in 5.39 seconds, whereas \texttt{impcol\_b} ($N=59$) times out. For the finished runs, the variable count grows as $O(N^2)$ ($N^2$ vertex/label variables, $N(N+1)$ order variables, and $N(p+q)$ auxiliary variables for the product encoding), specifically, it goes from 225 for \texttt{jgl009} ($N=9$) to 16150 for \texttt{ash85} ($N=85$). In agreement with Section 3, the number of clauses grows as $O(|E| \cdot N + N^2)$, and goes from 897 for \texttt{jgl009} ($N=9$, $|E|=32$) to 83426 for \texttt{ash85} ($N=85$, $|E|=219$).
-        On the 16 unresolved instances SAT only reports the best upper bound found within the limit. On the large graphs this bound stays far above the lower bound (for example 138 upper bound against 52 lower bound for \texttt{can\_715} and 44 upper bound against 3 lower bound for \texttt{sherman4}), so these entries should be read as upper bounds only.
+        SAT proves optimality for 12 of the 28 instances, all with $N \le 85$, and surpass the time limit on the other 16. On the seven smallest instances ($N \le 39$) the proven optimum equals the optimal cyclic bandwidth reported in the literature. Problem difficulty does not soly depend on $N$: \texttt{will57} ($N=57$) is solved in 5.39 seconds, whereas \texttt{impcol\_b} ($N=59$) times out. For the finished runs, the variable count grows as $O(N^2)$ ($N^2$ vertex/label variables, $N(N+1)$ order variables, and $N(p+q)$ auxiliary variables for the product encoding), specifically, it goes from 225 for \texttt{jgl009} ($N=9$) to 16150 for \texttt{ash85} ($N=85$). In agreement with Section 3, the number of clauses grows as $O(|E| \cdot N + N^2)$, and goes from 897 for \texttt{jgl009} ($N=9$, $|E|=32$) to 83426 for \texttt{ash85} ($N=85$, $|E|=219$).
+        On the 16 unresolved instances, SAT only reports the best upper bound found within the limit. For larger graphs, this bound stays far above the lower bound (for example 138 upper bounds against 52 lower bounds for \texttt{can\_715} and 44 upper bounds against 3 lower bounds for \texttt{sherman4}), so these entries should be interpreted as upper bounds rather than exact solutions.
 
     \subsection{Comparison with Exact Methods}
 
-        Table~\ref{tab:solver_status} summarizes the 112 runs in the exact-methods group. A timeout means that the run reached its time limit without proving optimality.
+        Table~\ref{tab:solver_status} summarizes the 140 runs in the exact-methods group. A timeout means that the run reached its time limit without proving optimality. The \texttt{ERROR} outcomes are reported as recorded, and they are not treated as proofs of infeasibility by the solvers.
         
         \begin{center}
         \centering
         \captionof{table}{Status counts for the 28-instance comparison of exact methods.}
         \label{tab:solver_status}
-        \begin{tabular}{lrr}
+        \begin{tabular}{lrrr}
         \toprule
-        Method & Optimal & Timeout \\
+        Method & Optimal & Timeout & Error \\
         \midrule
-        CaDiCaL SAT & 12 & 16 \\
-        CP-SAT & 10 & 18 \\
-        CPLEX CP Optimizer & 7 & 21 \\
-        Gurobi & 7 & 21 \\
+        CaDiCaL SAT & 12 & 16 & 0 \\
+        CP-SAT & 10 & 18 & 0 \\
+        CPLEX CP Optimizer & 7 & 21 & 0 \\
+        CPLEX MIP & 1 & 0 & 27 \\
+        Gurobi & 6 & 1 & 21 \\
         \bottomrule
         \end{tabular}
         \end{center}
 
-        All four methods prove optimality on the same 7 small instances, all with $N \le 57$, and SAT is the fastest on every one (for example, on \texttt{will57} it takes 5.39 seconds, against 27.52 for CP-SAT, 302.82 for CPLEX CP Optimizer and 377.40 for Gurobi). In addition, SAT and CP-SAT are both able to solve \texttt{bcsstk01}, \texttt{curtis54} and \texttt{ibm32}, and SAT is the only method that solves \texttt{ash85} and \texttt{bcspwr02}. On these five instances, CPLEX CP Optimizer and Gurobi both end with the optimal $\text{UB}$ (12, 8, 9, 9 and 7, respectively) but do not prove it within the time limit. Figure~\ref{fig:methods_runtime} shows the measured runtimes and separates timeout runs from completed runs.
+        Among the 27 CPLEX MIP errors, 24 are recorded as model-size limits of the available edition and three as \texttt{INTEGER INFEASIBLE}. The 21 Gurobi errors all report a size-limited license. These limits come from the environment and the models, so they are not evidence that those methods are generally slower. Figure~\ref{fig:methods_runtime} shows the measured runtimes and separates timeout runs from completed runs. Runs with errors and no measured runtime are not drawn in the plot and are noted there.
+
         \begin{center}
         \begin{minipage}{\textwidth}
         \centering
         \includegraphics[width=\textwidth]{../results/methods/method_times}
-        \captionof{figure}{Recorded runtime by method and instance. Hatched bars indicate timeout runs.}
+        \captionof{figure}{Recorded runtime by method and instance. Hatched bars indicate timeout runs; records without measured runtime are noted in the plot.}
         \label{fig:methods_runtime}
         \end{minipage}
         \end{center}
@@ -444,22 +527,22 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
         Instance & Configuration & $N$ & Status / $\text{UB}$ & Time (s) \\
         \midrule
         \texttt{bcspwr02} & Direct + product & 49 & OPT / 7 & 573.36 \\
-        & Order + product & 49 & OPT / 7 & 21.89 \\
-        & Order + pairwise & 49 & OPT / 7 & 43.96 \\
-        \texttt{bcsstk01} & Direct + product & 48 & OPT / 12 & 85.40 \\
-        & Order + product & 48 & OPT / 12 & 9.96 \\
-        & Order + pairwise & 48 & OPT / 12 & 7.57 \\
-        \texttt{curtis54} & Direct + product & 54 & TIMEOUT / 8 & 600.05 \\
-        & Order + product & 54 & OPT / 8 & 19.10 \\
-        & Order + pairwise & 54 & OPT / 8 & 29.61 \\
-        \texttt{will57} & Direct + product & 57 & OPT / 6 & 18.87 \\
-        & Order + product & 57 & OPT / 6 & 4.13 \\
-        & Order + pairwise & 57 & OPT / 6 & 2.60 \\
+        & Order + Product & 49 & OPT / 7 & 21.89 \\
+        & Order + Pairwise & 49 & OPT / 7 & 43.96 \\
+        \texttt{bcsstk01} & Direct + Product & 48 & OPT / 12 & 85.40 \\
+        & Order + Product & 48 & OPT / 12 & 9.96 \\
+        & Order + Pairwise & 48 & OPT / 12 & 7.57 \\
+        \texttt{curtis54} & Direct + Product & 54 & TIMEOUT / 8 & 600.05 \\
+        & Order + Product & 54 & OPT / 8 & 19.10 \\
+        & Order + Pairwise & 54 & OPT / 8 & 29.61 \\
+        \texttt{will57} & Direct + Product & 57 & OPT / 6 & 18.87 \\
+        & Order + Product & 57 & OPT / 6 & 4.13 \\
+        & Order + Pairwise & 57 & OPT / 6 & 2.60 \\
         \bottomrule
         \end{tabular}
         \end{center}
 
-        Order + product is faster than direct + product on all four instances. Between the two AMO variants of the order encoding, the faster one depends on the instance. Since this is a small comparison with one run per configuration, it does not establish a general ranking. Figure~\ref{fig:encoding_runtime} visualizes the encoding runs.
+        According to Table \ref{tab:encoding_comparison}, 'Order + Product' configuration is faster than 'Direct + Product' on all four instances. Between the two AMO variants of the order encoding, the instances determines which one outperforms the other. As this is a small small sample size alongside the absence of repeated trials, it does not establish a general ranking. Figure~\ref{fig:encoding_runtime} visualizes the runtime results for the encoding comparison.
 
         \begin{center}
         \begin{minipage}{\textwidth}
@@ -472,7 +555,11 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
 
     \subsection{Symmetry-Breaking and Heuristic Ablation}
 
-        The ablation compares weak, medium, and strong settings with runs that disable rotation symmetry breaking, reflection symmetry breaking, or the heuristic initial upper bound. Weak uses neither symmetry breaking nor the heuristic initial upper bound, medium adds rotation symmetry breaking, and strong adds reflection symmetry breaking and the heuristic initial upper bound (the default configuration). No rotation disables both rotation and reflection symmetry breaking (reflection relies on the fixed anchor), no reflection disables only reflection, and no heuristic disables only the heuristic initial upper bound. All 24 runs prove optimality, and for each instance all six settings return the same best bandwidth. Table~\ref{tab:ablation_times} gives the runtimes in seconds.
+        % The ablation study compares weak, medium, and strong settings with runs that disable rotation symmetry breaking, reflection symmetry breaking, or the heuristic initial upper bound. Weak uses neither symmetry breaking nor the heuristic initial upper bound, medium adds rotation symmetry breaking, and strong adds reflection symmetry breaking and the heuristic initial upper bound (the default configuration). No rotation disables both rotation and reflection symmetry breaking (reflection relies on the fixed anchor), no reflection disables only reflection, and no heuristic disables only the heuristic initial upper bound. All 24 runs prove optimality, and for each instance all six settings return the same best bandwidth. Table~\ref{tab:ablation_times} gives the runtimes in seconds.
+        
+        The ablation study compares six configurations derived from different combinations of symmetry breaking and heuristic initialization. The weak configuration uses neither symmetry breaking nor a heuristic initial upper bound. The medium configuration adds rotation symmetry breaking. The strong configuration, which serves as the default setting, further adds reflection symmetry breaking and a heuristic initial upper bound. In addition, three variants disable individual components: no rotation disables both rotation and reflection symmetry breaking (since reflection relies on the fixed anchor vertex), no reflection disables only reflection symmetry breaking, and no heuristic disables only the heuristic initial upper bound.
+
+        All 24 runs prove optimality, and for each instance all six configurations obtain the same optimal bandwidth. Table~\ref{tab:ablation_times} reports the runtimes in seconds.
 
         \begin{center}
         \small
@@ -490,7 +577,7 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
         \end{tabular}
         \end{center}
 
-        Figure~\ref{fig:ablation_runtime} shows the same measurements. The runtime varies considerably between instances and settings. With only four graphs and one run per setting, the results cannot isolate a general effect of any single feature.
+        Figure~\ref{fig:ablation_runtime} illustrates the same measurements. The runtime varies considerably between instances and settings. With only four graphs and one run per setting, the results cannot isolate a general effect of any single feature.
 
         \begin{center}
         \begin{minipage}{\textwidth}
@@ -503,7 +590,7 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
 
     \subsection{Incumbent Progress}
 
-        Table~\ref{tab:ub_progress} summarizes the three saved incumbent-progress runs, and Fig.~\ref{fig:ub_progress_plot} shows the incumbent trajectories available in the records. The \texttt{bcspwr03} run timed out with $\text{UB}$ 10, while the other two runs proved optimality.
+        Table~\ref{tab:ub_progress} summarizes the three saved incumbent-progress runs, and Fig.~\ref{fig:ub_progress_plot} shows the incumbent trajectories recorded during the search. The \texttt{ash85} and \texttt{will57} runs prove optimality, whereas \texttt{bcspwr03} reaches the time limit with a best upper bound of 10.
 
         \begin{center}
         \centering
@@ -531,7 +618,7 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
 
     \subsection{Discussion and Limitations}
 
-        The exact-methods batch includes large matrices up to $N=1104$, but its 600-second limit leaves many runs unresolved. SAT proves optimality on 12 of the 28 instances, compared with 10 for CP-SAT and 7 for both CPLEX CP Optimizer and Gurobi, and it is also the fastest method on every instance that more than one method solves. On large instances, however, SAT does not always give the best bound before timing out: on \texttt{494\_bus} its final $\text{UB}$ is 77, against 37 for CP-SAT, 32 for CPLEX CP Optimizer and 231 for Gurobi. The weak Gurobi bounds may reflect our model formulation as much as the solver itself. SAT is also single-threaded, whereas CP-SAT, CPLEX CP Optimizer and Gurobi use several threads by default, which works in their favor.
+        The exact-methods batch includes large matrices up to $N=1104$, but its 600-second limit leaves many runs unresolved. CaDiCaL SAT times out on 16 of the 28 instances and proves optimality on 12, compared with 10 for CP-SAT, 7 for CPLEX CP Optimizer, 1 for CPLEX MIP, and 6 for Gurobi. CPLEX MIP and Gurobi fail for a different reason. Most of their errors (24 of 27 for CPLEX MIP, all 21 for Gurobi) come from the size limit of the edition and the license we used, so those methods did not actually perform search on these instances. Because of this, these results do not reflect the underlying performance of CPLEX or Gurobi; they mainly reflect what could be run in our environment, and the status table should be read as an account of this environment and batch.
 
         The same instance recurs across experiment groups under the default configuration, which gives a rough view of run-to-run variation. \texttt{will57} is solved in 5.39, 4.13, 6.27, and 3.85 seconds in the exact-methods, encoding, ablation (strong), and incumbent-progress groups, respectively, and \texttt{bcsstk01} in 17.62, 9.96, and 9.42 seconds in the first three groups (all under the default configuration). \texttt{ash85} takes 527.21 seconds in the exact-methods group but 335.64 seconds in the incumbent-progress group. These runs differ by a factor of approximately 2, so differences of this magnitude between single runs may simply be attributed to run-to-run variation. As an example, runtimes of the direct versus order encodings for the label range constraint differ by 4.6 to 26 times on the three instances where the direct encoding finishes, a much larger difference than this variation.
 
@@ -541,16 +628,16 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
 
 \section{Conclusion}
 
-    This work implements an exact SAT-based CBMP solver with direct and order label range encodings, pairwise and product AMO encodings, incremental bound reduction, rotation and reflection symmetry breaking, and a heuristic initial upper bound. The local snapshot contains 151 runs, including comparisons against CP-SAT, CPLEX CP Optimizer, and Gurobi on 28 Harwell-Boeing instances. It also records encoding comparisons, six ablation settings, and incumbent progress.
+    This work implements an exact SAT-based CBMP solver with direct and order label range encodings, pairwise and product AMO encodings, incremental bound reduction, rotation and reflection symmetry breaking, and a heuristic initial upper bound. The local snapshot contains 179 runs, including comparisons against CP-SAT, CPLEX MIP, CPLEX CP Optimizer, and Gurobi on 28 Harwell-Boeing instances. It also records encoding comparisons, six ablation settings, and incumbent progress.
 
-    On the 28-instance comparison, CaDiCaL proves optimality on 12 instances under a 600-second limit. The encoding and ablation groups provide useful instance-level measurements, while unresolved timeouts limit broader comparisons. Larger runs and repeated trials would be needed to support stronger scalability and performance conclusions.
+    On the 28-instance comparison, CaDiCaL proves optimality on 12 instances under a 600-second limit. The encoding and ablation groups provide useful instance-level measurements, while license/model errors and unresolved timeouts limit broader comparisons. Larger runs and repeated trials would be needed to support stronger scalability and performance conclusions.
 
 \bibliographystyle{elsarticle-num}
 \nocite{*}
 \bibliography{references}
 
 \section*{Referenced Code}
-    The implementation of certain SAT encodings references the public repository \url{https://github.com/24020106NguyenTungDuong/RMLP-public}, which implements exact ILP and SAT approaches (basic and order SAT encodings with an incremental descending search) for the radio mean labelling problem.
+    The implementation of certain SAT encodings references the public repository \url{https://github.com/24020106NguyenTungDuong/RMLP-public}, which implements exact ILP and SAT approaches (basic and order SAT encodings with an incremental descending search) for the radio mean labeling problem.
 
 \section*{Data Availability}
     The source code and benchmark collection are hosted at \url{https://github.com/Lauyrl/CbmpSAT}. The 28 Harwell-Boeing instances are taken from the Matrix Market collection at \url{https://math.nist.gov/MatrixMarket/data/Harwell-Boeing/}. The experiment records used in this report are stored in the following files:
