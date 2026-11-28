@@ -392,7 +392,7 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
 
     \subsection{Experimental Setup}
 
-        The experimental dataset contains four disjoint experiment groups comprising 179 recorded runs in total, summarized in Table~\ref{tab:experiment_groups}. The exact-methods group applies the five exact solving methods listed in Table~\ref{tab:specs} to 28 Harwell-Boeing instances ($9 \le N \le 1104$). The encoding group compares three encoding configuratios of the label range encoding and the AMO encoding on four instances. The ablation group evaluates six settings on four instances. The incumbent-progress group contains three runs that track the progression of the best upper bound (UB) found during the search.
+        The experimental dataset contains four disjoint experiment groups comprising 179 recorded runs in total, summarized in Table~\ref{tab:experiment_groups}. The exact-methods group applies the four exact solving methods listed in Table~\ref{tab:specs} to 28 Harwell-Boeing instances ($9 \le N \le 1104$). The encoding group compares three encoding configuratios of the label range encoding and the AMO encoding on four instances. The ablation group evaluates six settings on four instances. The incumbent-progress group contains three runs that track the progression of the best upper bound (UB) found during the search.
 
         \begin{center}
         \centering
@@ -478,37 +478,35 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
         \end{tabular}
         \end{center}
 
-        SAT proves optimality for 12 of the 28 instances, all with $N \le 85$, and surpass the time limit on the other 16. On the seven smallest instances ($N \le 39$) the proven optimum equals the optimal cyclic bandwidth reported in the literature. Problem difficulty does not soly depend on $N$: \texttt{will57} ($N=57$) is solved in 5.39 seconds, whereas \texttt{impcol\_b} ($N=59$) times out. For the finished runs, the variable count grows as $O(N^2)$ ($N^2$ vertex/label variables, $N(N+1)$ order variables, and $N(p+q)$ auxiliary variables for the product encoding), specifically, it goes from 225 for \texttt{jgl009} ($N=9$) to 16150 for \texttt{ash85} ($N=85$). In agreement with Section 3, the number of clauses grows as $O(|E| \cdot N + N^2)$, and goes from 897 for \texttt{jgl009} ($N=9$, $|E|=32$) to 83426 for \texttt{ash85} ($N=85$, $|E|=219$).
+        SAT proves optimality on 12 of the 28 instances, all with $N \le 85$, and times out on the other 16. On the seven smallest instances ($N \le 39$) the proven optimum equals the optimal cyclic bandwidth reported in the literature. The difficulty of each instance does not depend solely on $N$: \texttt{will57} ($N=57$) is solved in 5.39 seconds, whereas \texttt{impcol\_b} ($N=59$) times out. For the finished runs, the variable count grows as $O(N^2)$ ($N^2$ vertex/label variables, $N(N+1)$ order variables, and $N(p+q)$ auxiliary variables for the product encoding), specifically, it goes from 225 for \texttt{jgl009} ($N=9$) to 16150 for \texttt{ash85} ($N=85$). In agreement with Section 3, the number of clauses grows as $O(|E| \cdot N + N^2)$, and goes from 897 for \texttt{jgl009} ($N=9$, $|E|=32$) to 83426 for \texttt{ash85} ($N=85$, $|E|=219$).
         On the 16 unresolved instances, SAT only reports the best upper bound found within the limit. For larger graphs, this bound stays far above the lower bound (for example 138 upper bounds against 52 lower bounds for \texttt{can\_715} and 44 upper bounds against 3 lower bounds for \texttt{sherman4}), so these entries should be interpreted as upper bounds rather than exact solutions.
 
     \subsection{Comparison with Exact Methods}
 
-        Table~\ref{tab:solver_status} summarizes the 140 runs in the exact-methods group. A timeout means that the run reached its time limit without proving optimality. The \texttt{ERROR} outcomes are reported as recorded, and they are not treated as proofs of infeasibility by the solvers.
+        Table~\ref{tab:solver_status} summarizes the 112 runs in the exact-methods group. A timeout means that the run reached its time limit without proving optimality.
         
         \begin{center}
         \centering
         \captionof{table}{Status counts for the 28-instance comparison of exact methods.}
         \label{tab:solver_status}
-        \begin{tabular}{lrrr}
+        \begin{tabular}{lrr}
         \toprule
-        Method & Optimal & Timeout & Error \\
+        Method & Optimal & Timeout \\
         \midrule
-        CaDiCaL SAT & 12 & 16 & 0 \\
-        CP-SAT & 10 & 18 & 0 \\
-        CPLEX CP Optimizer & 7 & 21 & 0 \\
-        CPLEX MIP & 1 & 0 & 27 \\
-        Gurobi & 6 & 1 & 21 \\
+        CaDiCaL SAT & 12 & 16 \\
+        CP-SAT & 10 & 18 \\
+        CPLEX CP Optimizer & 7 & 21 \\
+        Gurobi & 7 & 21 \\
         \bottomrule
         \end{tabular}
         \end{center}
 
-        Among the 27 CPLEX MIP errors, 24 are recorded as model-size limits of the available edition and three as \texttt{INTEGER INFEASIBLE}. The 21 Gurobi errors all report a size-limited license. These limits come from the environment and the models, so they are not evidence that those methods are generally slower. Figure~\ref{fig:methods_runtime} shows the measured runtimes and separates timeout runs from completed runs. Runs with errors and no measured runtime are not drawn in the plot and are noted there.
-
+        All four methods prove optimality on the same 7 small instances, all with $N \le 57$, and SAT is the fastest on every one (for example, on \texttt{will57} it takes 5.39 seconds, against 27.52 for CP-SAT, 302.82 for CPLEX CP Optimizer and 377.40 for Gurobi). In addition, SAT and CP-SAT are both able to solve \texttt{bcsstk01}, \texttt{curtis54} and \texttt{ibm32}, and SAT is the only method that solves \texttt{ash85} and \texttt{bcspwr02}. On these five instances, CPLEX CP Optimizer and Gurobi both end with the optimal $\text{UB}$ (12, 8, 9, 9 and 7, respectively) but do not prove it within the time limit. Figure~\ref{fig:methods_runtime} shows the measured runtimes and separates timeout runs from completed runs.
         \begin{center}
         \begin{minipage}{\textwidth}
         \centering
         \includegraphics[width=\textwidth]{../results/methods/method_times}
-        \captionof{figure}{Recorded runtime by method and instance. Hatched bars indicate timeout runs; records without measured runtime are noted in the plot.}
+        \captionof{figure}{Recorded runtime by method and instance. Hatched bars indicate timeout runs.}
         \label{fig:methods_runtime}
         \end{minipage}
         \end{center}
@@ -542,7 +540,7 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
         \end{tabular}
         \end{center}
 
-        According to Table \ref{tab:encoding_comparison}, 'Order + Product' configuration is faster than 'Direct + Product' on all four instances. Between the two AMO variants of the order encoding, the instances determines which one outperforms the other. As this is a small small sample size alongside the absence of repeated trials, it does not establish a general ranking. Figure~\ref{fig:encoding_runtime} visualizes the runtime results for the encoding comparison.
+        According to Table \ref{tab:encoding_comparison}, the 'Order + Product' configuration is faster than 'Direct + Product' on all four instances. When using the order encoding, the faster AMO variant depends on the instance. As this is a small small sample size alongside the absence of repeated trials, it does not establish a general ranking. Figure~\ref{fig:encoding_runtime} visualizes the runtime results for the encoding comparison.
 
         \begin{center}
         \begin{minipage}{\textwidth}
@@ -555,8 +553,6 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
 
     \subsection{Symmetry-Breaking and Heuristic Ablation}
 
-        % The ablation study compares weak, medium, and strong settings with runs that disable rotation symmetry breaking, reflection symmetry breaking, or the heuristic initial upper bound. Weak uses neither symmetry breaking nor the heuristic initial upper bound, medium adds rotation symmetry breaking, and strong adds reflection symmetry breaking and the heuristic initial upper bound (the default configuration). No rotation disables both rotation and reflection symmetry breaking (reflection relies on the fixed anchor), no reflection disables only reflection, and no heuristic disables only the heuristic initial upper bound. All 24 runs prove optimality, and for each instance all six settings return the same best bandwidth. Table~\ref{tab:ablation_times} gives the runtimes in seconds.
-        
         The ablation study compares six configurations derived from different combinations of symmetry breaking and heuristic initialization. The weak configuration uses neither symmetry breaking nor a heuristic initial upper bound. The medium configuration adds rotation symmetry breaking. The strong configuration, which serves as the default setting, further adds reflection symmetry breaking and a heuristic initial upper bound. In addition, three variants disable individual components: no rotation disables both rotation and reflection symmetry breaking (since reflection relies on the fixed anchor vertex), no reflection disables only reflection symmetry breaking, and no heuristic disables only the heuristic initial upper bound.
 
         All 24 runs prove optimality, and for each instance all six configurations obtain the same optimal bandwidth. Table~\ref{tab:ablation_times} reports the runtimes in seconds.
@@ -577,7 +573,7 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
         \end{tabular}
         \end{center}
 
-        Figure~\ref{fig:ablation_runtime} illustrates the same measurements. The runtime varies considerably between instances and settings. With only four graphs and one run per setting, the results cannot isolate a general effect of any single feature.
+        Figure~\ref{fig:ablation_runtime} shows the same measurements. The runtime varies considerably between instances and settings. With only four graphs and one run per setting, the results cannot isolate a general effect of any single feature.
 
         \begin{center}
         \begin{minipage}{\textwidth}
@@ -618,7 +614,7 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
 
     \subsection{Discussion and Limitations}
 
-        The exact-methods batch includes large matrices up to $N=1104$, but its 600-second limit leaves many runs unresolved. CaDiCaL SAT times out on 16 of the 28 instances and proves optimality on 12, compared with 10 for CP-SAT, 7 for CPLEX CP Optimizer, 1 for CPLEX MIP, and 6 for Gurobi. CPLEX MIP and Gurobi fail for a different reason. Most of their errors (24 of 27 for CPLEX MIP, all 21 for Gurobi) come from the size limit of the edition and the license we used, so those methods did not actually perform search on these instances. Because of this, these results do not reflect the underlying performance of CPLEX or Gurobi; they mainly reflect what could be run in our environment, and the status table should be read as an account of this environment and batch.
+        The exact-methods batch includes large matrices up to $N=1104$, but its 600-second limit leaves many runs unresolved. SAT proves optimality on 12 of the 28 instances, compared with 10 for CP-SAT and 7 for both CPLEX CP Optimizer and Gurobi, and it is also the fastest method on every instance that more than one method solves. On large instances, however, SAT does not always give the best bound before timing out: on \texttt{494\_bus} its final $\text{UB}$ is 77, against 37 for CP-SAT, 32 for CPLEX CP Optimizer and 231 for Gurobi. The weak Gurobi bounds may reflect our model formulation as much as the solver itself. SAT is also single-threaded, whereas CP-SAT, CPLEX CP Optimizer and Gurobi use several threads by default, which works in their favor.
 
         The same instance recurs across experiment groups under the default configuration, which gives a rough view of run-to-run variation. \texttt{will57} is solved in 5.39, 4.13, 6.27, and 3.85 seconds in the exact-methods, encoding, ablation (strong), and incumbent-progress groups, respectively, and \texttt{bcsstk01} in 17.62, 9.96, and 9.42 seconds in the first three groups (all under the default configuration). \texttt{ash85} takes 527.21 seconds in the exact-methods group but 335.64 seconds in the incumbent-progress group. These runs differ by a factor of approximately 2, so differences of this magnitude between single runs may simply be attributed to run-to-run variation. As an example, runtimes of the direct versus order encodings for the label range constraint differ by 4.6 to 26 times on the three instances where the direct encoding finishes, a much larger difference than this variation.
 
@@ -628,16 +624,16 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
 
 \section{Conclusion}
 
-    This work implements an exact SAT-based CBMP solver with direct and order label range encodings, pairwise and product AMO encodings, incremental bound reduction, rotation and reflection symmetry breaking, and a heuristic initial upper bound. The local snapshot contains 179 runs, including comparisons against CP-SAT, CPLEX MIP, CPLEX CP Optimizer, and Gurobi on 28 Harwell-Boeing instances. It also records encoding comparisons, six ablation settings, and incumbent progress.
+    This work implements an exact SAT-based CBMP solver with direct and order label range encodings, pairwise and product AMO encodings, incremental bound reduction, rotation and reflection symmetry breaking, and a heuristic initial upper bound. The local snapshot contains 151 runs, including comparisons against CP-SAT, CPLEX CP Optimizer, and Gurobi on 28 Harwell-Boeing instances. It also records encoding comparisons, six ablation settings, and incumbent progress.
 
-    On the 28-instance comparison, CaDiCaL proves optimality on 12 instances under a 600-second limit. The encoding and ablation groups provide useful instance-level measurements, while license/model errors and unresolved timeouts limit broader comparisons. Larger runs and repeated trials would be needed to support stronger scalability and performance conclusions.
+    On the 28-instance comparison, CaDiCaL proves optimality on 12 instances under a 600-second limit. The encoding and ablation groups provide useful instance-level measurements, while unresolved timeouts limit broader comparisons. Larger runs and repeated trials would be needed to support stronger scalability and performance conclusions.
 
 \bibliographystyle{elsarticle-num}
 \nocite{*}
 \bibliography{references}
 
 \section*{Referenced Code}
-    The implementation of certain SAT encodings references the public repository \url{https://github.com/24020106NguyenTungDuong/RMLP-public}, which implements exact ILP and SAT approaches (basic and order SAT encodings with an incremental descending search) for the radio mean labeling problem.
+    The implementation of certain SAT encodings references the public repository \url{https://github.com/24020106NguyenTungDuong/RMLP-public}, which implements exact ILP and SAT approaches (basic and order SAT encodings with an incremental descending search) for the radio mean labelling problem.
 
 \section*{Data Availability}
     The source code and benchmark collection are hosted at \url{https://github.com/Lauyrl/CbmpSAT}. The 28 Harwell-Boeing instances are taken from the Matrix Market collection at \url{https://math.nist.gov/MatrixMarket/data/Harwell-Boeing/}. The experiment records used in this report are stored in the following files:
