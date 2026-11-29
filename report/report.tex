@@ -42,7 +42,7 @@
 \author{Students: Nguyen Hai An, Le Nam Huy, Nguyen Kha Dat}
 % Abstract
 \begin{abstract}
-We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Problem (CBMP) using direct and order label range encodings, pairwise and product at-most-one (AMO) encodings, incremental bound reduction, symmetry breaking, and a Reverse Cuthill--McKee initial upper bound. The local experiment snapshot contains 179 runs on Harwell-Boeing graphs, including 28 graph instances in a comparison of CaDiCaL SAT with CP-SAT, CPLEX MIP, CPLEX CP Optimizer, and Gurobi under a 600-second limit. CaDiCaL proves optimality on 12 of those 28 instances; the other method outcomes include timeouts and recorded license or model errors. Separate encoding and ablation studies cover four instances each, and all 24 ablation runs prove optimality. The results are single-run observations and do not support statistical or general performance claims.
+We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Problem (CBMP) using direct and order label range encodings, pairwise and product at-most-one (AMO) encodings, incremental bound reduction, symmetry breaking, and a Reverse Cuthill--McKee initial upper bound. The local experiment snapshot contains 151 runs on Harwell-Boeing graphs, including 28 graph instances in a comparison of CaDiCaL SAT with CP-SAT, CPLEX CP Optimizer, and Gurobi under a 600-second limit. CaDiCaL proves optimality on 12 of those 28 instances, compared with 10 for CP-SAT, 7 for CPLEX CP Optimizer, and 8 for Gurobi. Separate encoding and ablation studies cover four instances each, and all 24 ablation runs prove optimality. The results are single-run observations and do not support statistical or general performance claims.
 \end{abstract}
 \begin{keywords}
     Cyclic bandwidth minimization \sep
@@ -60,7 +60,7 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
     A natural extension of BMP is the Cyclic Bandwidth Minimization Problem (CBMP), in which each label is assigned to vertices of a cyclic graph. While CBMP shares many similarities with BMP, the cyclic nature of the labeling introduces additional complexities that distinguish it from the classical problem and require specialized solution techniques. Over the years, researchers have proposed various approaches to solve BMP and CBMP. Early studies focused on finding exact bandwidths or lower bounds for general graphs. Eventually, exact algorithms were developed that include the implementation of branch-and-bound \cite{10.1007/978-3-642-37798-3_13}, the obtaining of lower bounds using distance- and degree-related parameters \cite{ZHOU2000357}, or the derivation of sharp upper-bounds by adding new edges \cite{CHAN2008131}. Using these theoretical studies, practical solutions like tabu search \cite{RODRIGUEZTELLO201517} and iterated three-phases search (ITPS) \cite{REN765302} have been proposed and proven to be state-of-the-art for solving CBMP.
     % Exact algorithms, including branch-and-bound methods and integer programming formulations, can produce optimal solutions but often suffer from high computational costs due to the combinatorial explosion of the search space. Consequently, numerous heuristic and metaheuristic approaches, such as genetic algorithms, tabu search, variable neighborhood search, and ant colony optimization, have been developed to obtain high-quality solutions within reasonable computational times. Although these methods have demonstrated promising performance, they may not always guarantee optimality.
 
-    This report studies an exact SAT approach to CBMP. It describes direct and order encodings for the label range constraint, pairwise and product encodings for at-most-one (AMO) constraints, incremental reduction of the bandwidth bound, rotation and reflection symmetry breaking, and a heuristic initial upper bound. The experiments compare the SAT approach with CP-SAT, CPLEX MIP, CPLEX CP Optimizer, and Gurobi, and evaluate encoding choices and ablations. The current results are from the recorded benchmark runs; this report does not claim comparisons with tabu search or ITPS.
+    This report studies an exact SAT approach to CBMP. It describes direct and order encodings for the label range constraint, pairwise and product encodings for at-most-one (AMO) constraints, incremental reduction of the bandwidth bound, rotation and reflection symmetry breaking, and a heuristic initial upper bound. The experiments compare the SAT approach with CP-SAT, CPLEX CP Optimizer, and Gurobi, and evaluate encoding choices and ablations. The current results are from the recorded benchmark runs; this report does not claim comparisons with tabu search or ITPS.
 
     The remainder of the paper is organized as follows. Section 2 introduces a proper definition of CBMP and SAT. Section 3 presents the method to our exact SAT approach. Section 4 describes experiments pertaining tools, datasets and their results. Section 5 concludes and summarizes the outcome extracted.
 
@@ -82,19 +82,19 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
         \begin{figure}
             \centering
             \includegraphics[width=0.8\linewidth]{figs/fig2.1.png}
-            \caption{An example illustrating the problem. (a) contains a finite undirected graphs with vertices from $a$ to $j$ and a labeling to those vertices. (b) contains a cycle graph that has said vertices embedded in and arranged in a clockwise order. The cyclic bandwidth of this embedding $C_b(G,\varphi)$ equals to 4, defined by the edges $(d, e), (e, g)$ and $(i,j)$}
+            \caption{An example illustrating the problem. (a) contains a finite undirected graph with vertices from $a$ to $j$ and a labeling to those vertices. (b) contains a cycle graph that has said vertices embedded in and arranged in a clockwise order. The cyclic bandwidth of this embedding $C_b(G,\varphi)$ equals 4, defined by the edges $(d, e), (e, g)$ and $(i,j)$}
             \label{fig:2.1}
         \end{figure}
 
         \subsection{Boolean Satisfiability}
-            Boolean satisfiability problem, also commonly known as SAT, is a fundamental problem in logic and computer science. It asks whether there exists an assignment of True or False to a Boolean formula's variables to make said formula evaluate to True, in which case the formula is considered to be \textit{satisfiable}. These formulas are built from variables and operators (containing AND, OR, NOT and more) and often written in conjuctive normal form (CNF) - conjuction of several clauses, which are disjunction of literals.
+            Boolean satisfiability problem, also commonly known as SAT, is a fundamental problem in logic and computer science. It asks whether there exists an assignment of True or False to a Boolean formula's variables to make said formula evaluate to True, in which case the formula is considered to be \textit{satisfiable}. These formulas are built from variables and operators (containing AND, OR, NOT and more) and often written in conjunctive normal form (CNF) - conjunction of several clauses, which are disjunction of literals.
                         
             \begin{itemize}
                 \item \textbf{INPUT:} A propositional logic formula, represented in the form of conjunctive normal form.
                 \item \textbf{OUTPUT:}
                 \begin{itemize}
-                    \item \textit{SAT} if there exists an assignment of truth values for each literals of the formula so that the original CNF become true.
-                    \item \textit{UNSAT} if for all possible assignments of truth values for each literals of the formula, it always become false.
+                    \item \textit{SAT} if there exists an assignment of truth values for each literals of the formula so that the original CNF becomes true.
+                    \item \textit{UNSAT} if for all possible assignments of truth values for each literals of the formula, it always becomes false.
                 \end{itemize}
             \end{itemize}
 
@@ -117,7 +117,7 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
             \)
         \end{center}
         
-        where $x_u^k$ is true if and only if vertex $u$ is assigned label $k$. Given $N$ vertices and $N$ distinct labels, a valid assignment requires that each label $k$ be assigned to exactly one vertex. This Exactly One (EXO) constraint can be expressed as the conjunction of an At Most One (AMO) constraint and an At Least One (ALO) constraint over the set of variables corresponding to label k $k$. Specifically, let:
+        where $x_u^k$ is true if and only if vertex $u$ is assigned label $k$. Given $N$ vertices and $N$ distinct labels, a valid assignment requires that each label $k$ be assigned to exactly one vertex. This Exactly One (EXO) constraint can be expressed as the conjunction of an At Most One (AMO) constraint and an At Least One (ALO) constraint over the set of variables corresponding to label $k$. Specifically, let:
 
         \begin{center}
             \(\displaystyle
@@ -173,19 +173,19 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
                 x_{a,b} \rightarrow r_a \qquad \text{and} \qquad x_{a,b} \rightarrow c_b
                 \)
                 \end{center}    
-                    We then enforce $\text{AMO}(r_1,\dots,r_p)$ and $\text{AMO}(c_1,\dots,c_q)$ recursively using the product encoding (or pairwise encoding for small instances). If two variables are assigned $True$, they must differ in either their row or column index, thereby violating one of the two AMO constraints. This encoding uses $O(\sqrt{N})$ auxiliary variables and $O(N)$ clauses per label, which is significantly fewer than the pairwise encoding for large $N$.
+                We then enforce $\text{AMO}(r_1,\dots,r_p)$ and $\text{AMO}(c_1,\dots,c_q)$ using the pairwise encoding. If two variables are assigned $True$, they must differ in either their row or column index, thereby violating one of the two AMO constraints. This encoding uses $O(\sqrt{N})$ auxiliary variables and $O(N)$ clauses per label, which is significantly fewer than the pairwise encoding for large $N$.
             \end{itemize}
 
 
     \subsection{Label range constraint}
+    \label{sec:label_range}
         Given a graph $G(V,E)$ with $|V|=N$ and a bandwidth upper bound $\text{UB}$, a labeling $\varphi$ is valid if every edge satisfies a bandwidth constraint; that is, the cyclic distance between the labels of its vertices must be less than $\text{UB}$.
         
         Let $\varphi(u)=i$ and $\varphi(v)=j$. In CBMP, labels lie on a circle and the distance between two labels is:
         \begin{center}
             \(\displaystyle
-        \label{eq:cyclic_distance}
             d(i,j) = |i-j|_N = \min\bigl(|i-j|,\; N-|i-j|\bigr)
-        \)
+            \)
         \end{center}
         
         An edge $(u,v)\in E$ satisfies the bandwidth constraint if $d(i,j) \le \text{UB}-1$ (equivalently, $d(i,j) < \text{UB}$). The general approach to encoding this constraint is to fix the label of one vertex and applying a \textbf{label range constraint} on the other vertex. Specifically, for each $i$, if $\varphi(u)=i$, then $\varphi(v) \in [i-\text{UB}+1,\, i+\text{UB}-1] \bmod N$.
@@ -258,7 +258,7 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
                     \)
                 \end{center}
 
-                \item Wrap in the left $(1 \leq i < \text{UB})$:
+                \item Wrap on the left $(1 \leq i < \text{UB})$:
 
                 \begin{center}
                                     \(\displaystyle
@@ -266,7 +266,7 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
                 \)
                 \end{center}
 
-                \item Wrap in the right
+                \item Wrap on the right $(N-\text{UB}+1 < i \le N)$:
 
                 \begin{center}
                     \(\displaystyle
@@ -281,7 +281,7 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
             Assuming $\text{UB} \le \left\lfloor \frac{N}{2} \right\rfloor$, the allowed label range of $v$ contains $2\,\text{UB}-1$ labels, so for each of the $N$ potential labels $i\in [1,N]$ of $u$: the direct encoding forbids $N-(2\,\text{UB}-1)$ labels of $v$, therefore $N(N-2\,\text{UB}+1)$ clauses are required \textit{per edge}. Additionally, the direct encoding needs roughly $2N$ $\text{AMO}$ clauses (product encoding) and 1 $\text{ALO}$ clause \textit{per vertex} to ensure that each vertex is assigned exactly one label, so the total number of clauses required is about $|E|\cdot N(N-2\,\text{UB}+1) + N(2N+1)$. The order encoding takes roughly 2 clauses for each of the $N-2\,\text{UB}+2$ potential labels $i\in [\text{UB},N-\text{UB}+1]$ of $u$ that don't cause the valid label range of $v$ to wrap, plus 1 clause for each of the $2(\text{UB}-1)$ wrapping cases, therefore about $2N-2\,\text{UB}+2$ clauses are required \textit{per edge}. In addition, for each vertex $u$, it needs: roughly $N$ consistency clauses, $3N$ biconditional clauses, and 2 clauses for the constants $g_u^1$ and $g_u^{N+1}$, which brings the total to around $|E|\cdot (2N-2\,\text{UB}+2) + N(4N+2)$ clauses. This gives $O(|E|\cdot N^2)$ clauses for the direct encoding and $O(|E|\cdot N + N^2)$ for the order encoding.
 
     \subsection{Finding the minimum bandwidth using Incremental SAT}
-        To find the minimum bandwidth of a graph, we iteratively solve SAT instances with decreasing upper bounds. The process terminates when no valid assignment exists. In SAT solving terms, we try to solve a sequence of formulas, each enforcing a smaller upper bound. Whenever a SAT solution is found, the upper bound is updated to the bandwidth of the corresponding assignment. The first UNSAT instance proves that no assignment exists with a smaller bandwidth, and therefore the current upper bound is optimal..
+        To find the minimum bandwidth of a graph, we iteratively solve SAT instances with decreasing upper bounds. The process terminates when no valid assignment exists. In SAT solving terms, we try to solve a sequence of formulas, each enforcing a smaller upper bound. Whenever a SAT solution is found, the upper bound is updated to the bandwidth of the corresponding assignment. The first UNSAT instance proves that no assignment exists with a smaller bandwidth, and therefore the current upper bound is optimal.
 
         Due to the monotonicity of the order encoding:
 
@@ -305,7 +305,7 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
             \qquad
             \text{and}
             \qquad
-            \neg g_v^{k+\text{UB}} \rightarrow \neg 
+            \neg g_v^{k+\text{UB}} \rightarrow \neg g_v^{k+\text{UB}+1}
             \)
         \end{center}
         
@@ -349,7 +349,7 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
         The equations in this section use labels $1,\dots,N$, as in the encodings above, while the implementation indexes labels $0,\dots,N-1$. Adding $1$ to every label does not change any cyclic distance, so the two conventions are equivalent.
 
         \subsubsection{Rotation symmetry breaking.}
-        Since rotating a labeling does not change its cyclic bandwidth, each solution belongs to an equivalence class of $N$ rotationally symmetric labelings. Without symmetry breaking, the solver may waste time exploring all of them. To eliminate this symmetry, we fix an arbitrary anchor vertex $v_1$​ to label 1:
+        Since rotating a labeling does not change its cyclic bandwidth, each solution belongs to an equivalence class of $N$ rotationally symmetric labelings. Without symmetry breaking, the solver may waste time exploring all of them. To eliminate this symmetry, we fix an arbitrary anchor vertex $v_1$ to label $1$:
 
         \begin{center}
             \(\displaystyle
@@ -385,14 +385,14 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
     \subsection{Heuristic initial upper bound}
         To reduce the number of iterations required to reach the optimum, we start the search from an initial upper bound obtained from the RCM algorithm \citep{cuthill1969rcm}. RCM constructs a breadth-first search assignment starting from a pseudo-peripheral vertex, which is known to produce orderings with small envelope and bandwidth on sparse physical graphs.
 
-        The RCM assignment is evaluated via Eq.~(\ref{eq:cyclic_distance}) to obtain an initial bandwidth $\text{UB}_{\text{rcm}}$. If the heuristic assignment satisfies all constraints, we set $\text{UB} = \text{UB}_{\text{rcm}}$; otherwise, the search starts from the trivial bound $\text{UB} = \left\lfloor \frac{N}{2} \right\rfloor + 1$.
+        The RCM assignment is evaluated based on the cyclic distance equation from Section~\ref{sec:label_range} to obtain an initial bandwidth $\text{UB}_{\text{rcm}}$. If the heuristic assignment satisfies all constraints, we set $\text{UB} = \text{UB}_{\text{rcm}}$; otherwise, the search starts from the trivial bound $\text{UB} = \left\lfloor \frac{N}{2} \right\rfloor + 1$.
 
 
 \section{Experiments}
 
     \subsection{Experimental Setup}
 
-        The experimental dataset contains four disjoint experiment groups comprising 179 recorded runs in total, summarized in Table~\ref{tab:experiment_groups}. The exact-methods group applies the four exact solving methods listed in Table~\ref{tab:specs} to 28 Harwell-Boeing instances ($9 \le N \le 1104$). The encoding group compares three encoding configuratios of the label range encoding and the AMO encoding on four instances. The ablation group evaluates six settings on four instances. The incumbent-progress group contains three runs that track the progression of the best upper bound (UB) found during the search.
+        The experimental dataset contains four disjoint experiment groups comprising 151 recorded runs in total, summarized in Table~\ref{tab:experiment_groups}. The exact-methods group applies the four exact solving methods listed in Table~\ref{tab:specs} to 28 Harwell-Boeing instances ($9 \le N \le 1104$). The encoding group compares three encoding configurations of the label range encoding and the AMO encoding on four instances. The ablation group evaluates six settings on four instances. The incumbent-progress group contains three runs that track the progression of the best upper bound (UB) found during the search.
 
         \begin{center}
         \centering
@@ -402,12 +402,12 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
         \toprule
         Group & Configurations & Runs \\
         \midrule
-        Exact methods & 28 instances $\times$ 5 methods & 140 \\
+        Exact methods & 28 instances $\times$ 4 methods & 112 \\
         Encoding comparison & 4 instances $\times$ 3 configurations & 12 \\
         Ablation & 4 instances $\times$ 6 settings & 24 \\
         Incumbent progress & 3 instances & 3 \\
         \midrule
-        Total & & 179 \\
+        Total & & 151 \\
         \bottomrule
         \end{tabular}
         \end{center}
@@ -426,7 +426,7 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
         SAT solver & CaDiCaL 1.9.5 \\
         Library & PySAT \\
         Default SAT configuration & Order encoding, product AMO, heuristic initial $\text{UB}$, rotation and reflection symmetry breaking \\
-        Exact methods & CaDiCaL SAT, CP-SAT, CPLEX MIP, CPLEX CP Optimizer, Gurobi \\
+        Exact methods & CaDiCaL SAT, CP-SAT, CPLEX CP Optimizer, Gurobi \\
         Time limit per run & 600 seconds \\
         Runs per configuration & 1 \\
         \bottomrule
@@ -479,7 +479,8 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
         \end{center}
 
         SAT proves optimality on 12 of the 28 instances, all with $N \le 85$, and times out on the other 16. On the seven smallest instances ($N \le 39$) the proven optimum equals the optimal cyclic bandwidth reported in the literature. The difficulty of each instance does not depend solely on $N$: \texttt{will57} ($N=57$) is solved in 5.39 seconds, whereas \texttt{impcol\_b} ($N=59$) times out. For the finished runs, the variable count grows as $O(N^2)$ ($N^2$ vertex/label variables, $N(N+1)$ order variables, and $N(p+q)$ auxiliary variables for the product encoding), specifically, it goes from 225 for \texttt{jgl009} ($N=9$) to 16150 for \texttt{ash85} ($N=85$). In agreement with Section 3, the number of clauses grows as $O(|E| \cdot N + N^2)$, and goes from 897 for \texttt{jgl009} ($N=9$, $|E|=32$) to 83426 for \texttt{ash85} ($N=85$, $|E|=219$).
-        On the 16 unresolved instances, SAT only reports the best upper bound found within the limit. For larger graphs, this bound stays far above the lower bound (for example 138 upper bounds against 52 lower bounds for \texttt{can\_715} and 44 upper bounds against 3 lower bounds for \texttt{sherman4}), so these entries should be interpreted as upper bounds rather than exact solutions.
+
+        On the 16 unresolved instances, SAT only reports the best upper bound found within the limit. For larger graphs, this bound stays far above the lower bound (for example, it reports an upper bound of 138 against a lower bound of 52 for \texttt{can\_715} and an upper bound of 44 against a lower bound of 3 for \texttt{sherman4}), so these entries should be interpreted as upper bounds rather than exact solutions.
 
     \subsection{Comparison with Exact Methods}
 
@@ -493,15 +494,16 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
         \toprule
         Method & Optimal & Timeout \\
         \midrule
-        CaDiCaL SAT & 12 & 16 \\
-        CP-SAT & 10 & 18 \\
-        CPLEX CP Optimizer & 7 & 21 \\
-        Gurobi & 7 & 21 \\
+        SAT CaDiCaL 1.9.5 & 12 & 16 \\
+        CP-SAT (OR-Tools 9.15.6755) & 10 & 18 \\
+        CPLEX CP Optimizer 22.2.0.0 & 7 & 21 \\
+        Gurobi Optimizer 14.0.0 & 8 & 20 \\
         \bottomrule
         \end{tabular}
         \end{center}
 
-        All four methods prove optimality on the same 7 small instances, all with $N \le 57$, and SAT is the fastest on every one (for example, on \texttt{will57} it takes 5.39 seconds, against 27.52 for CP-SAT, 302.82 for CPLEX CP Optimizer and 377.40 for Gurobi). In addition, SAT and CP-SAT are both able to solve \texttt{bcsstk01}, \texttt{curtis54} and \texttt{ibm32}, and SAT is the only method that solves \texttt{ash85} and \texttt{bcspwr02}. On these five instances, CPLEX CP Optimizer and Gurobi both end with the optimal $\text{UB}$ (12, 8, 9, 9 and 7, respectively) but do not prove it within the time limit. Figure~\ref{fig:methods_runtime} shows the measured runtimes and separates timeout runs from completed runs.
+        All four methods prove optimality on the same 7 small instances, all with $N \le 57$, and SAT is the fastest on every one (for example, on \texttt{will57} it takes 5.39 seconds, against 27.52 for CP-SAT, 302.82 for CPLEX CP Optimizer and 127.08 for Gurobi). In addition, Gurobi solves \texttt{curtis54}, SAT and CP-SAT are both able to solve \texttt{bcsstk01}, \texttt{curtis54} and \texttt{ibm32}, and SAT is the only method that solves \texttt{ash85} and \texttt{bcspwr02}. On \texttt{bcspwr02}, \texttt{bcsstk01} and \texttt{ibm32}, CPLEX CP Optimizer and Gurobi both end with the optimal $\text{UB}$ (7, 12 and 9, respectively) but do not prove it within the time limit. Figure~\ref{fig:methods_runtime} shows the measured runtimes and separates timeout runs from completed runs.
+
         \begin{center}
         \begin{minipage}{\textwidth}
         \centering
@@ -524,7 +526,7 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
         \toprule
         Instance & Configuration & $N$ & Status / $\text{UB}$ & Time (s) \\
         \midrule
-        \texttt{bcspwr02} & Direct + product & 49 & OPT / 7 & 573.36 \\
+        \texttt{bcspwr02} & Direct + Product & 49 & OPT / 7 & 573.36 \\
         & Order + Product & 49 & OPT / 7 & 21.89 \\
         & Order + Pairwise & 49 & OPT / 7 & 43.96 \\
         \texttt{bcsstk01} & Direct + Product & 48 & OPT / 12 & 85.40 \\
@@ -540,7 +542,7 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
         \end{tabular}
         \end{center}
 
-        According to Table \ref{tab:encoding_comparison}, the 'Order + Product' configuration is faster than 'Direct + Product' on all four instances. When using the order encoding, the faster AMO variant depends on the instance. As this is a small small sample size alongside the absence of repeated trials, it does not establish a general ranking. Figure~\ref{fig:encoding_runtime} visualizes the runtime results for the encoding comparison.
+        According to Table~\ref{tab:encoding_comparison}, the 'Order + Product' configuration is faster than 'Direct + Product' on all four instances. When using the order encoding, the faster AMO variant depends on the instance. As this is a small sample size alongside the absence of repeated trials, it does not establish a general ranking. Figure~\ref{fig:encoding_runtime} visualizes the runtime results for the encoding comparison.
 
         \begin{center}
         \begin{minipage}{\textwidth}
@@ -614,11 +616,11 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
 
     \subsection{Discussion and Limitations}
 
-        The exact-methods batch includes large matrices up to $N=1104$, but its 600-second limit leaves many runs unresolved. SAT proves optimality on 12 of the 28 instances, compared with 10 for CP-SAT and 7 for both CPLEX CP Optimizer and Gurobi, and it is also the fastest method on every instance that more than one method solves. On large instances, however, SAT does not always give the best bound before timing out: on \texttt{494\_bus} its final $\text{UB}$ is 77, against 37 for CP-SAT, 32 for CPLEX CP Optimizer and 231 for Gurobi. The weak Gurobi bounds may reflect our model formulation as much as the solver itself. SAT is also single-threaded, whereas CP-SAT, CPLEX CP Optimizer and Gurobi use several threads by default, which works in their favor.
+        The exact-methods batch includes large matrices up to $N=1104$, but its 600-second limit leaves many runs unresolved. SAT proves optimality on 12 of the 28 instances, compared with 10 for CP-SAT, 7 for CPLEX CP Optimizer and 8 for Gurobi, and it is also the fastest method on every instance that more than one method solves. On large instances, however, SAT does not always give the best bound before timing out: on \texttt{494\_bus} its final $\text{UB}$ is 77, against 37 for CP-SAT, 32 for CPLEX CP Optimizer and 232 for Gurobi. The weak Gurobi bounds may reflect our model formulation as much as the solver itself. SAT is also single-threaded, whereas CP-SAT, CPLEX CP Optimizer and Gurobi use several threads by default, which works in their favor.
 
         The same instance recurs across experiment groups under the default configuration, which gives a rough view of run-to-run variation. \texttt{will57} is solved in 5.39, 4.13, 6.27, and 3.85 seconds in the exact-methods, encoding, ablation (strong), and incumbent-progress groups, respectively, and \texttt{bcsstk01} in 17.62, 9.96, and 9.42 seconds in the first three groups (all under the default configuration). \texttt{ash85} takes 527.21 seconds in the exact-methods group but 335.64 seconds in the incumbent-progress group. These runs differ by a factor of approximately 2, so differences of this magnitude between single runs may simply be attributed to run-to-run variation. As an example, runtimes of the direct versus order encodings for the label range constraint differ by 4.6 to 26 times on the three instances where the direct encoding finishes, a much larger difference than this variation.
 
-        For the encodings, the direct one is the slowest in all four of our instances. It takes 573.36 seconds on \texttt{bcspwr02} and 85.40 seconds on \texttt{bcsstk01}, and on \texttt{curtis54} it stops at the 600-second limit. Order + product needs 21.89 and 9.96 seconds on the first two. So the order encoding looks much faster, at least on these four graphs. This difference may stem from the clause count, as the direct encoding needs $O(|E| \cdot N^2)$ clauses compared to $O(|E| \cdot N + N^2)$ for the order encoding, although this was not verified directly.
+        For the encodings, the direct one is the slowest in all four of our instances. It takes 573.36 seconds on \texttt{bcspwr02} and 85.40 seconds on \texttt{bcsstk01}, and on \texttt{curtis54} it stops at the 600-second limit. Order + Product needs 21.89 and 9.96 seconds on the first two. So the order encoding looks much faster, at least on these four graphs. This difference may stem from the clause count, as the direct encoding needs $O(|E| \cdot N^2)$ clauses compared to $O(|E| \cdot N + N^2)$ for the order encoding, although this was not verified directly.
 
         The ablation is less clear. Removing reflection symmetry breaking does not slow down \texttt{bcsstk01} and \texttt{will57} (5.41 and 2.11 seconds, compared to 9.42 and 6.27 seconds for the strong setting), while on \texttt{curtis54} the strong setting is the fastest of the six. Similarly, the run without the heuristic is the fastest on \texttt{bcspwr02} but the slowest on \texttt{curtis54}. So we cannot say that one component always helps. Since each setting was run only once, part of these differences may simply come from sensitivity of the solver's search heuristics to clause ordering, which was not measured directly.
 
@@ -657,9 +659,9 @@ We present an exact SAT-based approach to the Cyclic Bandwidth Minimization Prob
     \toprule
     \textbf{Name} & \textbf{MSV} & \textbf{Contribution} \\
     \midrule
-    Nguyen Hai An & & \\
-    Le Nam Huy & & \\
-    Nguyen Kha Dat & & \\
+    Nguyen Hai An & 24021352 & Sections 1, 2; Overall report quality revision \\
+    Le Nam Huy & 24021516 & CBMP solver code; Subsections 3.1 - 3.3 \\
+    Nguyen Kha Dat & 24021404 & Initial experiments code; Subsections 3.4 - 3.5; Sections 4, 5 \\
     \bottomrule
     \end{tabular}
     \end{center}
