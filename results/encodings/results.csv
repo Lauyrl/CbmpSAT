@@ -11,3 +11,7 @@ best_ub,clauses,distance,edges,encoding_time,exactly_one,gap,group,instance,know
 6,238318,direct,127,0.006705899955704808,product,1,encodings,will57,5,,direct,57,18.87149930000305,OPTIMAL,600,5073
 6,33837,order,127,0.0077825000043958426,product,1,encodings,will57,5,,order,57,4.12608930002898,OPTIMAL,600,7467
 6,115119,order,127,0.02252200001385063,pairwise,1,encodings,will57,5,,order,57,2.59841580002103,OPTIMAL,600,6555
+12,118009,direct,176,0.026048399973660707,pairwise,6,encodings,bcsstk01,6,,direct,48,188.17083609988913,OPTIMAL,600,2304
+8,,direct,124,0.02924850000999868,pairwise,0,encodings,curtis54,8,,direct,54,600.0400547999889,TIMEOUT,600,2916
+7,,direct,59,0.022949399892240763,pairwise,4,encodings,bcspwr02,3,,direct,49,600.0446147001348,TIMEOUT,600,2401
+6,400882,direct,127,0.06491980003193021,pairwise,1,encodings,will57,5,,direct,57,17.535785000072792,OPTIMAL,600,3249

@@ -66,7 +66,7 @@ def group_jobs(group: str):
         return [(method, {}) for method in ("SAT", *EXTERNAL_SOLVERS)]
     if group == "encodings":
         return [(distance, {"distance": distance, "exactly_one": eo})
-                for distance, eo in (("direct", "product"), ("order", "product"), ("order", "pairwise"))]
+                for distance, eo in (("direct", "product"), ("direct", "pairwise"), ("order", "product"), ("order", "pairwise"))]
     if group == "ub-time":
         return [("SAT", {"distance": "order", "exactly_one": "product"})]
     return [(level, {"level": level}) for level in
