@@ -1,0 +1,492 @@
+% !TeX program = xelatex
+
+\documentclass[aspectratio=169]{beamer}
+\usepackage{fontspec}
+\setsansfont{Latin Modern Sans}
+\setmainfont{Latin Modern Roman}
+\usepackage{amsmath,tikz,array,booktabs}
+\usepackage{graphicx}
+\graphicspath{{./figs}}
+\usetikzlibrary{positioning,calc}
+\usetheme{Madrid}
+
+\setbeamertemplate{navigation symbols}{}
+
+\newcommand{\UB}{\mathit{UB}}
+\title[CBMP với Incremental SAT]{CBMP với Incremental SAT}
+\subtitle{Mã hóa SAT cho bài toán bandwidth}
+\author{Nhóm 12}
+\date{\today}
+% \setbeameroption{show notes}
+
+\newcommand{\nline}[3]{% red segments, i, labels
+\begin{tikzpicture}[x=0.55cm,font=\scriptsize]
+  #1
+  \draw (1,0)--(10,0);
+  \foreach \k in {1,...,10}{\draw (\k,.1)--(\k,-.1) node[below]{\k};}
+  \filldraw[fill=white] (#2,0) circle(2pt);
+  #3
+\end{tikzpicture}}
+
+\newsavebox{\bA}\newsavebox{\bB}\newlength{\hh}
+\newcommand{\twoblocks}[6]{%
+  \sbox{\bA}{\begin{minipage}[t]{\dimexpr.48\textwidth-1.5em\relax}#3\end{minipage}}%
+  \sbox{\bB}{\begin{minipage}[t]{\dimexpr.48\textwidth-1.5em\relax}#6\end{minipage}}%
+  \setlength{\hh}{\dimexpr\ht\bA+\dp\bA\relax}%
+  \ifdim\dimexpr\ht\bB+\dp\bB\relax>\hh\setlength{\hh}{\dimexpr\ht\bB+\dp\bB\relax}\fi
+  \begin{columns}[T]
+    \column{.48\textwidth}
+    \begin{#1}{#2}\begin{minipage}[t][\hh]{\dimexpr\linewidth-1.5em\relax}#3\end{minipage}\end{#1}
+    \column{.48\textwidth}
+    \begin{#4}{#5}\begin{minipage}[t][\hh]{\dimexpr\linewidth-1.5em\relax}#6\end{minipage}\end{#4}
+  \end{columns}}
+\addtobeamertemplate{block begin}{}{\vspace{1.5mm}}
+\addtobeamertemplate{block end}{}{\vspace{1mm}}
+\newcommand{\gap}{\vspace{4mm}}
+\begin{document}
+\begin{frame}\titlepage\end{frame}
+
+\begin{frame}{2.1 Cyclic Bandwidth Minimization Problem} 
+    \begin{block}{Định nghĩa bài toán} Cho: 
+        \begin{itemize} 
+            \item Một đồ thị vô hướng $G(V,E)$, với $|V|=N$, 1 đồ thị có chu trình $C_N$ gồm $N$ vị trí, và phép nhãn dán tên 1-1 \[ \varphi : V \rightarrow \{1,\dots,N\} \] 
+        
+    % \end{block} 
+    % \begin{block}{Cyclic Distance and Bandwidth} 
+        \item Với hai nhãn $i$ và $j$, khoảng cách giữa chúng bằng: \[ d(i,j)=\min\bigl(|i-j|,\;N-|i-j|\bigr) \]
+        \item Và băng thông đường tròn (cyclic bandwidth) của đồ thị bằng:
+                \[ C_b(G,\varphi) = \max_{(u,v)\in E} d\bigl(\varphi(u),\varphi(v)\bigr) \] 
+        \end{itemize} 
+    \end{block} 
+    % \begin{exampleblock}{Cyclic Bandwidth} 
+    %     \[ C_b(G,\varphi) = \max_{(u,v)\in E} d\bigl(\varphi(u),\varphi(v)\bigr) \] Goal: \[ \varphi^* = \arg\min_{\varphi} C_b(G,\varphi) \] 
+\end{frame}
+
+\begin{frame}{2.1 Ví dụ CBMP} 
+    \begin{columns}[T] 
+        \column{.48\textwidth}
+        \vspace{-5mm}
+        \begin{center} 
+            \includegraphics[
+            height=0.85\textheight, keepaspectratio]{cbmp-example.png}
+        \end{center} 
+        \column{.45\textwidth} 
+        \vspace{-3mm}
+        \begin{block}{Nội dung chính} 
+            \begin{itemize} 
+            \item Gán một nhãn vào một đỉnh trên đồ thị.
+            \item Các đỉnh đó được đặt trên một đồ thị theo đường tròn.
+            \item Băng thông là đường đi xa nhất theo vòng cung giữa các đỉnh nối liền nhau và tính theo khoảng cách nhãn.
+            \end{itemize} 
+        \end{block} 
+        \begin{alertblock}{CBMP} Giảm giá trị băng thông đó tới mức tối đa có thể.
+        \end{alertblock} 
+    \end{columns} 
+\end{frame}
+
+\begin{frame}{2.2 Boolean Satisfiability (SAT)} 
+\vspace{-5mm}
+\begin{block}{Thế nào là SAT?} 
+    Với một biểu thức Boolean, nếu tồn tại một cách gán giá trị $True / False $ cho các biến của biểu thức để nó mang giá trị cuối cùng là $True$, biểu thức đó là SAT, và ngược lại sẽ là UNSAT.
+    \end{block} 
+    \vspace{-3mm}
+    \begin{columns}[T] 
+        \column{.48\textwidth} \begin{exampleblock}{SAT Example} 
+            \[ F_1=\neg x_1 \land x_2 \]
+            Với $x_1=False, x_2=True$, biểu thức $F_1=True$, cho nên biểu thức là $SAT$.
+        \end{exampleblock} 
+        \column{.48\textwidth} \begin{exampleblock}{UNSAT Example} 
+            \[ F_2=\neg x_1 \land x_1 \] 
+            Không tồn tại giá trị $x_1$ nào thỏa mãn cho $F_1=True$, cho nên biểu thức là $UNSAT$.
+        \end{exampleblock} 
+    \end{columns} 
+    \medskip 
+    \centering 
+    Những biểu thức đồng thời cũng được gọi là ràng buộc logic, và SAT solver được sử dụng để quyết định tính SAT của tổ hợp các ràng buộc đó.
+\end{frame}
+
+\begin{frame}{Sử dụng SAT để giải CBMP}
+    \begin{center}
+        \begin{tikzpicture}
+        [node distance=0.5cm and 0.7cm, font=\small, box/.style={ draw, rounded corners, fill=structure!10, align=center, minimum width=2.8cm, minimum height=.9cm }, >=stealth ]
+            \node[box] (ub) {Choose\\Upper Bound $UB$}; \node[box,right=of ub] (enc) {Encode CBMP\\as SAT}; \node[box,right=of enc] (sat) {Run SAT\\Solver}; \node[box,below left=.9cm and .7cm of sat] (yes) {SAT\\Valid labeling\\exists}; 
+            \node[box,below right=.9cm and -1.3cm of sat] (no) {UNSAT\\No valid labeling}; 
+            \draw[->] (ub)--(enc); 
+            \draw[->] (enc)--(sat); 
+            \draw[->] (sat)--(yes); 
+            \draw[->] (sat)--(no); 
+            \draw[->] (yes) |- node[left,pos=.25]{decrease $UB$} (enc.south); 
+        \end{tikzpicture} 
+    \end{center} 
+    \begin{block}{SAT Encoding} 
+        \begin{itemize} 
+            \item Each vertex receives exactly one label. 
+            \item Each label is assigned to exactly one vertex.
+            \item For every edge $(u,v)$: 
+                \[ d\bigl(\varphi(u),\varphi(v)\bigr)<UB \]
+        \end{itemize} 
+    \end{block} 
+\end{frame}
+
+\begin{frame}{3.1 Ràng buộc về gán nhãn}
+  \begin{itemize}
+    \item 1 nhãn $\leftrightarrow$ 1 đỉnh, 1 đỉnh $\leftrightarrow$ 1 nhãn
+    \item \textit{Exactly One} trên tập $X^k$ (theo nhãn $k\in[1,N]$) và $X_u$ (theo đỉnh $u\in[1,N]$)
+  \end{itemize}
+  \begin{alertblock}{}
+    \centering Exactly One $=$ At Least One $+$ At Most One
+  \end{alertblock}
+  \twoblocks{block}{At Least One}{Mệnh đề tuyển giữa các biến trong tập biến
+      \[x_1^k\lor x_2^k\lor\dots\lor x_N^k \quad\text{hay}\quad x_u^1\lor x_u^2\lor\dots\lor x_u^N\]}
+   {block}{At Most One}{Hai cách biểu diễn:
+      \begin{itemize}\item Pairwise \item Product\end{itemize}}
+\end{frame}
+\note{Mỗi nhãn chỉ được gán cho duy nhất một đỉnh và mỗi đỉnh chỉ được gán duy nhất một nhãn: encode thành ràng buộc Exactly One trên các tập biến $X^k$ và $X_u$. Exactly One gồm At Least One (một mệnh đề tuyển) và At Most One (thử Pairwise và Product).}
+
+\begin{frame}{3.2 Ràng buộc khoảng cách}
+  \centering Để kiểm tra một cận trên bandwidth có thỏa mãn được hay không bằng SAT solving, encode ràng buộc $d(i,j)<\UB$ lên mỗi cạnh $(u,v)$.
+  \medskip
+  \begin{enumerate}
+    \item Encode trực tiếp
+    \item Order encoding
+  \end{enumerate}
+\end{frame}
+\note{Giả sử có cận trên UB mà muốn khoảng cách giữa hai đỉnh trên một cạnh bé hơn UB thì có 2 cách encode: direct và order.}
+
+\begin{frame}{3.2.a Direct encoding}
+  \begin{block}{Với mỗi cạnh $(u,v)$ và cặp nhãn $a(u)=i$, $a(v)=j$, nếu $d(i,j)\ge \UB$}
+    \[x_u^i\to\neg x_v^j\]
+    \begin{itemize}
+      \item Với mỗi $i$ có $2\UB-1$ nhãn $j$ thoả mãn $\bigl(j\in[i-\UB+1,\,i+\UB-1]\bigr)$
+      \item Cần $N-(2\UB-1)$ mệnh đề với từng nhãn $i$ của đỉnh $u$
+    \end{itemize}
+  \end{block}
+  \begin{exampleblock}{Tổng số mệnh đề}
+    $|E|$ cạnh $\times$ $N$ nhãn $\times$ $(N-2\UB+1)$ mệnh đề $= O(|E|\cdot N^2)$
+  \end{exampleblock}
+\end{frame}
+\note{Với mỗi cặp nhãn i, j, nếu x(u,i) true thì x(v,j) phải false nếu d(i,j) ≥ UB. Mỗi nhãn i có 2UB−1 nhãn thoả mãn nên cần N−(2UB−1) mệnh đề để cấm các nhãn còn lại. Tổng O(|E|·N²).}
+
+\begin{frame}{3.2.b Order encoding: biến phụ $g$}
+  Với mỗi đỉnh $u$, tạo một tập biến phụ
+  \[G_u=\{g_u^1,g_u^2,\dots,g_u^{N+1}\}\]
+  \twoblocks{exampleblock}{}{$g_u^k=\mathit{true}\Leftrightarrow \mathit{label}(u)\ge k$}
+   {exampleblock}{}{$\neg g_u^k=\mathit{true}\Leftrightarrow \mathit{label}(u)< k$}
+  \gap\centering Vì nhãn $k\in[1,N]$ nên $g_u^1$ luôn true và $g_u^{N+1}$ luôn false.
+\end{frame}
+\note{Với mỗi đỉnh u tạo tập biến phụ G_u, g(u,k) nghĩa là nhãn của u ≥ k. g(u,1) luôn đúng và g(u,N+1) luôn sai, coi là hằng số.}
+
+\begin{frame}{3.2.b Order encoding: mệnh đề với mỗi đỉnh $u$}
+  Với $N$ giá trị của $k$:
+  \begin{block}{Biconditional \hfill $3N$ mệnh đề}
+    $x_u^k\leftrightarrow g_u^k\land\neg g_u^{k+1}$ \hfill ($\mathit{label}=k\Leftrightarrow \mathit{label}\ge k \land \mathit{label}<k+1$)
+  \end{block}
+  \begin{block}{Consistency \hfill $N$ mệnh đề}
+    $g_u^{k+1}\to g_u^k$ \hfill ($\mathit{label}\ge k+1\to \mathit{label}\ge k$)
+  \end{block}
+  \begin{block}{Hằng số \hfill $2$ mệnh đề}
+    $g_u^1=\mathit{true}$, \quad $g_u^{N+1}=\mathit{false}$
+  \end{block}
+  \gap\centering\alert{Tổng: $4N+2$ mệnh đề cho mỗi đỉnh.}
+\end{frame}
+\note{Biconditional: chuyển CNF thành 3 mệnh đề nên cần 3N mệnh đề mỗi đỉnh. Consistency: N mệnh đề. Cộng 2 mệnh đề hằng số: tổng 4N+2 cho mỗi đỉnh.}
+
+\begin{frame}{3.2 Ràng buộc khoảng cách: miền label của $v$}
+  Tùy vào nhãn $i=a(u)$, miền label thỏa mãn của $v$ có 3 trường hợp. \textbf{Không wrap} (xa hai biên)
+  \twoblocks{block}{$i\in[\UB,\,N-\UB+1]$}{Miền của $v$ (1 đoạn): $[i-\UB+1,\ i+\UB-1]$}
+   {block}{Encoding}{$x_u^i\to g_v^{i-\UB+1}$\\ $x_u^i\to\neg g_v^{i+\UB}$\\[2pt]
+      $2$ mệnh đề cho mỗi $i$, tổng $2(N-2\UB+2)$ mệnh đề cho đỉnh $u$}
+
+  \centering
+  \includegraphics[width=0.7\textwidth]{nowrap.png}
+\end{frame}
+\note{Thứ nhất: miền label của v không wrap, i thuộc [UB, N−UB+1], khoảng xác định của v là [i−UB+1, i+UB−1].}
+
+\begin{frame}{3.2 Ràng buộc khoảng cách: miền label của $v$}
+  Tùy vào nhãn $i=a(u)$, miền label thỏa mãn của $v$ có 3 trường hợp.\\\textbf{Wrap phải} (gần cạnh trái)
+  \twoblocks{block}{$i\in[1,\,\UB-1]$}{Miền của $v$ (2 đoạn): $[1,\,i+\UB-1]\cup[N-\UB+i+1,\,N]$}
+   {block}{Encoding}{$x_u^i\to\neg g_v^{i+\UB}\lor g_v^{N-\UB+i+1}$\\[2pt]
+      $1$ mệnh đề cho mỗi $i$, tổng $\UB-1$}
+  
+  \centering
+  \includegraphics[width=0.7\textwidth]{rightwrap.png}
+\end{frame}
+\note{Thứ hai: i gần cạnh trái, miền của v wrap sang phải, gồm 2 đoạn.}
+
+\begin{frame}{3.2 Ràng buộc khoảng cách: miền label của $v$}
+  Tùy vào nhãn $i=a(u)$, miền label thỏa mãn của $v$ có 3 trường hợp.\\\textbf{Wrap trái} (gần cạnh phải)
+  \twoblocks{block}{$i\in[N-\UB+2,\,N]$}{Miền của $v$ (2 đoạn): $[1,\,\UB-N+i-1]\cup[i-\UB+1,\,N]$}
+   {block}{Encoding}{$x_u^i\to\neg g_v^{\UB-N+i}\lor g_v^{i-\UB+1}$\\[2pt]
+      $1$ mệnh đề cho mỗi $i$, tổng $\UB-1$}
+  
+  \centering
+  \includegraphics[width=0.7\textwidth]{leftwrap.png}
+\end{frame}
+\note{Thứ ba: i gần cạnh phải, miền của v wrap sang trái, cũng gồm 2 đoạn.}
+
+\begin{frame}{3.2 So sánh số mệnh đề}
+  \begin{block}{Direct: $O(|E|\cdot N^2)$}\end{block}
+  \begin{exampleblock}{Order encoding: $O(N^2+|E|\cdot N)$}
+    \begin{itemize}
+      \item Biconditional, consistency, hằng số ($N$ đỉnh): $N(4N+2)=O(N^2)$
+      \item Ràng buộc khoảng cách ($|E|$ cạnh): $|E|(2N-2\UB+2)=O(|E|\cdot N)$
+    \end{itemize}
+    Mỗi cạnh: $2(N-2\UB+2)$ (2 trường hợp wrap) $+\,(2\UB-2)$ (không wrap) $=2N-2\UB+2$.
+  \end{exampleblock}
+\end{frame}
+\note{Với |E| cạnh và N đỉnh thì tổng số mệnh đề của order encoding xấp xỉ O(N² + |E|·N), nhỏ hơn direct encoding là O(|E|·N²).}
+
+\begin{frame}{3.3 Tìm bandwidth tối thiểu}
+  Dùng order encoding encode ràng buộc khoảng cách: mọi cạnh $(u,v)$ có khoảng cách $<\UB$.
+  \medskip
+  \begin{center}
+  \begin{tikzpicture}[node distance=1.1cm and 1.2cm,font=\small,
+    b/.style={draw,rounded corners,fill=structure!10,align=center,inner sep=4pt},>=stealth]
+    \node[b] (a) {Chọn $\UB$\\ban đầu};
+    \node[b,right=of a] (b) {Order encoding\\với $\UB$};
+    \node[b,right=of b] (c) {Gọi SAT\\solver};
+    \node[b,below=of b] (s) {Bandwidth\\có thể $<\UB$};
+    \node[b,below=of c] (n) {Bandwidth\\không thể $<\UB$};
+    \node[b,below=.6cm of n,fill=green!15] (r) {Bandwidth nhỏ nhất $=\UB$};
+    \draw[->] (a)--(b); \draw[->] (b)--(c);
+    \draw[->] (c)--node[right]{UNSAT}(n); \draw[->] (c.south west)++(.25,0) |- ($(s.east)!.5!(n.west)+(0,.9)$) -| (s.north east) node[pos=.2,above]{\scriptsize SAT};
+    \draw[->] (s)--node[left]{giảm $\UB$}(b);
+    \draw[->] (n)--(r);
+  \end{tikzpicture}
+  \end{center}
+\end{frame}
+\note{Bắt đầu với một cận trên UB, dùng order encoding kiểm tra UB có thoả mãn được không. Nếu không, UB chính là bandwidth nhỏ nhất; nếu có thì giảm UB và lặp lại.}
+
+\begin{frame}{3.3 Tìm bandwidth tối thiểu: Incremental SAT}
+  Mở rộng công thức cũ $\to$ tái dùng solver.
+  \twoblocks{block}{Tính đơn điệu của\\order encoding}{$g_u^{k+1}\to g_u^k$, \quad $\neg g_u^k\to\neg g_u^{k+1}$\\[3pt]
+      Giảm $\UB$ một đơn vị, mệnh đề $\UB$ nhỏ kéo theo mệnh đề $\UB$ lớn:
+      \begin{align*}g_v^{i-\UB+2}&\to g_v^{i-\UB+1}\\ \neg g_v^{i+\UB-1}&\to\neg g_v^{i+\UB}\end{align*}}
+   {block}{Thêm mệnh đề, không\\khởi tạo lại solver}{\begin{itemize}
+        \item Công thức mới = công thức cũ + mệnh đề mới (enforce $\UB$ nhỏ hơn)
+        \item Dùng lại solver instance đã khởi tạo $\to$ giữ mệnh đề đã học và heuristics, giảm thời gian giải
+      \end{itemize}}
+  \gap\centering\alert{$\UB$ ban đầu: bandwidth từ phép gán heuristic (VD: Cuthill--McKee).}
+\end{frame}
+\note{}
+
+\begin{frame}{Ví dụ: encoding khi giảm UB}
+  $N=10$, $a(u)=i=2$, cạnh $(u,v)$
+  \twoblocks{block}{$\UB=4$}{\centering
+      \nline{\fill[red] (1,-.05) rectangle (5,.05);\fill[red] (9,-.05) rectangle (10,.05);}{2}{}\\
+      \raggedright Miền của $v$: $[1,5]\cup[9,10]$\\
+      $x_u^2\to\neg g_v^6\lor g_v^9$}
+   {exampleblock}{$\UB-1=3$}{\centering
+      \nline{\fill[gray!40] (4,-.05) rectangle (5,.05);\fill[gray!40] (9,-.05) rectangle (10,.05);\fill[red] (1,-.05) rectangle (4,.05);\fill[red] (10,-.05) rectangle (10.05,.05);}{2}{}\\
+      \raggedright Miền của $v$: $[1,4]\cup[10,10]$\\
+      $x_u^2\to\neg g_v^5\lor g_v^{10}$}
+  \begin{alertblock}{$\UB-1$ kéo theo $\UB$}
+    $\neg g_v^5\to\neg g_v^6$ và $g_v^{10}\to g_v^9$, nên \\
+    $(\neg g_v^5\lor g_v^{10})\to(\neg g_v^6\lor g_v^9)$ và \\
+    $\bigl(x_u^2\to\neg g_v^5\lor g_v^{10}\bigr)\to\bigl(x_u^2\to\neg g_v^6\lor g_v^9\bigr)$. \\
+    Miền $\UB-1$ nằm trong miền $\UB$ nên mệnh đề mới kéo theo mệnh đề cũ.
+  \end{alertblock}
+\end{frame}
+
+\begin{frame}{3.4 Phá vỡ tính đối xứng (Symmetry Breaking)}
+  Đồ thị vòng $C_N$ có \alert{$2N$ phép biến đổi} (xoay và lật) giữ nguyên khoảng cách vòng $\to$ sinh nhiều nghiệm trùng lặp.
+  \smallskip
+  \begin{columns}[c]
+    \column{.62\textwidth}
+    \begin{block}{1. Đối xứng xoay (Rotation SB)}
+      Cố định đỉnh neo $v_1$ vào nhãn $1$ (giảm không gian \textbf{$N$ lần}):
+      \[\varphi(v_1)=1 \;\Longleftrightarrow\; x_{v_1}^1\]
+    \end{block}
+    \begin{block}{2. Đối xứng phản xạ (Reflection SB, $N\ge 3$)}
+      Loại phép lật $k \mapsto N+2-k$ quanh trục nhãn $1$ (giảm tiếp \textbf{$2$ lần}):
+      \[\varphi(v_2)<\varphi(v_N) \;\Longleftrightarrow\; \neg x_{v_N}^i \lor \neg g_{v_2}^i \quad (\forall i\in[1,N])\]
+    \end{block}
+    \column{.35\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=1.05, font=\scriptsize, >=stealth]
+      \draw[gray!60, thick] (0,0) circle (1.35cm);
+      \draw[dashed, red!75, thick] (0,1.75) -- (0,-1.75) node[below, black]{\tiny Trục phản xạ};
+      \foreach \k/\ang in {1/90, 2/30, 3/-30, 4/-90, 5/-150, 6/150}{
+        \node[circle, draw, fill=white, inner sep=1.8pt] (n\k) at (\ang:1.35cm) {\k};
+      }
+      \node[circle, draw=blue!80, fill=blue!15, inner sep=1.8pt, thick] at (90:1.35cm) {\textbf{1}};
+      \node[above right=2pt and 4pt of n1, blue!80] {\textbf{$v_1$}};
+      \draw[<->, red!75, thick, bend right=18] (n6) to node[above=2pt, xshift=12pt, text=red!80, fill=none]{\scriptsize lật} (n2);
+      \draw[->, blue!70, thick] (128:1.68cm) arc (128:70:1.68cm);
+      \node[blue!70] at (136:1.92cm) {\tiny xoay};
+    \end{tikzpicture}
+  \end{columns}
+\end{frame}
+\note{Vì gán nhãn lên đồ thị vòng nên xoay hay lật đều giữ nguyên băng thông, tạo ra 2N nghiệm tương đương. Cố định v1=1 loại đối xứng xoay (giảm N lần); sau đó thêm phi(v2) < phi(vN) để loại phép lật quanh trục nhãn 1 mà không làm mất nghiệm tối ưu.}
+
+\begin{frame}{3.5 Khởi tạo cận trên bằng Heuristic (RCM)}
+  Thay vì bắt đầu từ cận tầm thường $\UB_0 = \lfloor N/2 \rfloor + 1$, dùng \textbf{Reverse Cuthill--McKee (RCM)} tìm nhanh một cận trên sát hơn.
+  \medskip
+  \begin{center}
+  \begin{tikzpicture}[node distance=0.6cm, font=\small,
+    b/.style={draw,rounded corners,fill=structure!10,align=center,inner sep=5pt,minimum height=1.05cm},>=stealth]
+    \node[b] (g) {Đồ thị\\thưa $G$};
+    \node[b,right=of g] (r) {RCM (BFS từ đỉnh\\giả ngoại biên)};
+    \node[b,right=of r] (u) {Tính $\UB_{\text{rcm}}$\\(băng thông vòng)};
+    \node[b,right=of u,fill=green!15] (s) {Incremental\\SAT};
+    \draw[->,thick] (g)--(r); \draw[->,thick] (r)--(u); \draw[->,thick] (u)--(s);
+  \end{tikzpicture}
+  \end{center}
+  \medskip
+  \twoblocks{exampleblock}{Tính hợp lệ}{
+    Khoảng cách vòng luôn $\le$ khoảng cách tuyến tính:
+    \[|\varphi(u)-\varphi(v)|_N \le |\varphi(u)-\varphi(v)|\]
+    $\Rightarrow$ $\UB_{\text{rcm}}$ luôn là cận trên hợp lệ cho CBMP.
+  }{block}{Lợi ích thực tế}{
+    \begin{itemize}
+      \item Cắt giảm số vòng gọi SAT ban đầu.
+      \item Nếu $\UB_{\text{rcm}}$ không khả dụng, tự động dùng mốc $\lfloor N/2 \rfloor + 1$.
+    \end{itemize}
+  }
+\end{frame}
+\note{RCM vốn dùng cho băng thông tuyến tính nhưng vì khoảng cách vòng luôn nhỏ hơn hoặc bằng khoảng cách tuyến tính nên UB_rcm luôn là cận trên hợp lệ cho CBMP, giúp cắt bớt nhiều vòng gọi SAT ban đầu.}
+
+\begin{frame}{4.1 Thiết lập thực nghiệm}
+  \twoblocks{block}{Dữ liệu \& Môi trường}{
+    \footnotesize
+    \begin{itemize}\setlength{\itemsep}{2pt}
+      \item \textbf{28 đồ thị Harwell--Boeing}: $N\in[9, 1104]$, $|E|\in[32, 3720]$
+      \item \textbf{Máy chạy:} Intel Core i5-12500H (12 nhân), 16 GB RAM
+      \item \textbf{SAT Solver:} CaDiCaL 1.9.5 (PySAT, đơn luồng)
+      \item \textbf{Cấu hình mặc định:} Order + Product AMO + RCM + Rotation \& Reflection SB
+    \end{itemize}
+  }{block}{Quy mô: 151 lượt chạy (600s/lượt)}{
+    \footnotesize
+    \begin{itemize}\setlength{\itemsep}{2pt}
+      \item \textbf{Methods:} 112 lượt (28 đồ thị $\times$ 4 solver)
+      \item \textbf{Encodings:} 12 lượt (4 đồ thị $\times$ 3 cấu hình)
+      \item \textbf{Ablation:} 24 lượt (4 đồ thị $\times$ 6 cấu hình)
+      \item \textbf{UB-time:} 3 lượt (3 đồ thị)
+    \end{itemize}
+    Mỗi cấu hình chạy \textbf{1 lần} (single-run).
+  }
+  \begin{alertblock}{Quy ước nhãn trạng thái}
+    \footnotesize
+    \textbf{OPT}: chứng minh tối ưu trong 600s \quad|\quad \textbf{TIMEOUT}: chạm mốc 600s (vẫn ghi nhận cận trên khả thi tốt nhất tìm được).
+  \end{alertblock}
+\end{frame}
+\note{Tổng cộng 151 lượt chạy trên 28 đồ thị Harwell-Boeing, giới hạn 600 giây/lượt, chạy 1 lần mỗi cấu hình. Dùng 2 nhãn OPT và TIMEOUT (kèm UB khả thi tốt nhất).}
+
+\begin{frame}{4.2 So sánh 4 phương pháp chính xác (28 đồ thị)}
+  \centering
+  \includegraphics[width=0.96\textwidth, height=0.54\textheight, keepaspectratio]{method_times.png}
+  \vspace{1mm}
+  \begin{columns}[c]
+    \column{.36\textwidth}
+      \centering\scriptsize
+      \begin{tabular}{lc}
+        \toprule
+        \textbf{Phương pháp} & \textbf{Số OPT} \\
+        \midrule
+        \textbf{CaDiCaL SAT} (1 luồng) & \textbf{12 / 28} \\
+        CP-SAT (OR-Tools) & 10 / 28 \\
+        Gurobi (MIP) & 8 / 28 \\
+        CPLEX CP Optimizer & 7 / 28 \\
+        \bottomrule
+      \end{tabular}
+    \column{.62\textwidth}
+      \raggedright\scriptsize
+      \begin{itemize}
+        \item \textbf{Khớp 100\%} kết quả tài liệu trên 7 đồ thị nhỏ nhất; toàn bộ 16 lượt TIMEOUT của SAT đều trả về UB khả thi.
+        \item \textbf{Nhanh nhất trên cả 7 đồ thị} mà 4 solver cùng OPT (VD \texttt{will57}: \textbf{5.39s} vs CP-SAT 27.52s, Gurobi 127s, CPLEX 303s).
+        \item \textbf{Duy nhất} chứng minh OPT cho \texttt{ash85} (527.21s) và \texttt{bcspwr02} (37.35s).
+      \end{itemize}
+  \end{columns}
+\end{frame}
+\note{CaDiCaL SAT chứng minh tối ưu nhiều nhất (12/28), nhanh nhất trên cả 7 đồ thị chung (ví dụ will57 chỉ mất 5.39s), và là bộ giải duy nhất giải OPT được ash85 và bcspwr02 dù chỉ chạy đơn luồng.}
+
+\begin{frame}{4.3 So sánh các cách mã hóa (Encoding)}
+  \centering
+  \includegraphics[width=1\textwidth, height=0.52\textheight, keepaspectratio]{encoding_configs.png}
+  \twoblocks{exampleblock}{Order vs Direct (+ Product AMO)}{
+    \scriptsize
+    Order nhanh hơn \textbf{4.6 -- 26.2 lần} nhờ giảm mệnh đề từ $O(|E|\cdot N^2)$ xuống $O(|E|\cdot N + N^2)$:
+    \texttt{bcspwr02} (\textbf{21.89s} vs 573.36s), \texttt{bcsstk01} (\textbf{9.96s} vs 85.40s), \texttt{will57} (\textbf{4.13s} vs 18.87s), \texttt{curtis54} (\textbf{19.10s} vs TIMEOUT).
+  }{block}{Product vs Pairwise (+ Order Encoding)}{
+    \scriptsize
+    Không có bên nào thắng tuyệt đối; hiệu quả phụ thuộc cấu trúc từng đồ thị:
+    \begin{itemize}
+      \item \textbf{Product} nhanh hơn trên \texttt{bcspwr02}, \texttt{curtis54}.
+      \item \textbf{Pairwise} nhanh hơn trên \texttt{bcsstk01}, \texttt{will57}.
+    \end{itemize}
+  }
+\end{frame}
+\note{Order + Product vượt trội hoàn toàn Direct + Product (nhanh hơn 4.6 đến 26.2 lần, Direct bị timeout trên curtis54) nhờ giảm bậc mệnh đề. Giữa Product và Pairwise AMO thì tùy từng đồ thị.}
+
+\begin{frame}{4.4 Nghiên cứu loại bỏ thành phần (Ablation Study)}
+  \centering
+  \includegraphics[width=0.96\textwidth, height=0.51\textheight, keepaspectratio]{per_level_times.png}
+  \begin{block}{Nhận xét chính (24 / 24 lượt đều đạt OPT với cùng giá trị băng thông)}
+    \scriptsize
+    \begin{itemize}
+      \item Cấu hình đầy đủ (\textbf{Strong}) nhanh hơn bản gốc (\textbf{Weak}) từ \textbf{2.8 -- 9.8 lần} trên cả 4 đồ thị.
+      \item \textbf{Rotation SB} đóng góp rõ rệt nhất: tắt đi làm cả 4 đồ thị chậm mạnh (VD \texttt{will57}: 6.27s $\to$ 48.24s).
+      \item \textbf{Reflection SB} và \textbf{Heuristic RCM} có tác động trái chiều tùy đồ thị (tắt RCM chậm nhất trên \texttt{curtis54} 76.37s nhưng nhanh nhất trên \texttt{bcspwr02} 27.88s).
+    \end{itemize}
+  \end{block}
+\end{frame}
+\note{Cả 24 lượt Ablation đều đạt OPT cùng giá trị băng thông, kiểm chứng độ đúng của code; Strong nhanh hơn Weak 2.8 đến 9.8 lần, Rotation SB đóng góp rõ nhất, còn Reflection SB và RCM tùy đồ thị.}
+
+\begin{frame}{4.5 Tiến trình cải thiện cận trên (UB) theo thời gian}
+  \centering
+  \includegraphics[width=0.94\textwidth, height=0.58\textheight, keepaspectratio]{ub_vs_time.png}
+  \vspace{2mm}
+  \begin{columns}[T]
+    \column{.32\textwidth}
+      \begin{exampleblock}{\texttt{ash85} ($N=85$)}
+        \scriptsize Giảm dần UB và chứng minh \textbf{OPT $= 9$} sau \textbf{335.64s}.
+      \end{exampleblock}
+    \column{.32\textwidth}
+      \begin{alertblock}{\texttt{bcspwr03} ($N=118$)}
+        \scriptsize Chạm \textbf{TIMEOUT 600s}, giữ cận trên khả thi $\UB = 10$.
+      \end{alertblock}
+    \column{.32\textwidth}
+      \begin{exampleblock}{\texttt{will57} ($N=57$)}
+        \scriptsize Hội tụ nhanh: đạt \textbf{OPT $= 6$} chỉ sau \textbf{3.85s}.
+      \end{exampleblock}
+  \end{columns}
+\end{frame}
+\note{Tiến trình hạ cận trên theo thời gian trên 3 đồ thị: will57 đạt tối ưu 6 sau 3.85 giây, ash85 đạt tối ưu 9 sau 335.64 giây, còn bcspwr03 chạm mốc 600 giây ở UB = 10.}
+
+\begin{frame}
+  \centering
+  \vfill
+  {\Huge\bfseries\color{structure} Cảm ơn thầy và các bạn đã lắng nghe!}\\[12pt]
+  \vfill
+\end{frame}
+
+\appendix
+\newcommand{\api}[1]{{\ttfamily\fontsize{6.5}{7.5}\selectfont #1}}
+\begingroup
+\setbeamerfont{frametitle}{size=\normalsize}
+\setbeamertemplate{footline}{\leavevmode\hbox{%
+  \begin{beamercolorbox}[wd=.333333\paperwidth,ht=2.25ex,dp=1ex,center]{author in head/foot}\usebeamerfont{author in head/foot}\insertshortauthor~~(\insertshortinstitute)\end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=.333333\paperwidth,ht=2.25ex,dp=1ex,center]{title in head/foot}\usebeamerfont{title in head/foot}\insertshorttitle\end{beamercolorbox}%
+  \begin{beamercolorbox}[wd=.333333\paperwidth,ht=2.25ex,dp=1ex,right]{date in head/foot}\usebeamerfont{date in head/foot}\insertshortdate{}\hspace*{2em}\end{beamercolorbox}}\vskip0pt}
+\begin{frame}[noframenumbering]{Mô hình CBMP: Constraint Programming và Integer Linear Programming}
+  \footnotesize Mô hình chung: mỗi đỉnh $v$ có vị trí $p_v\in[0,n-1]$, các vị trí đôi một khác nhau; khoảng cách vòng của cạnh $(u,v)$ là $\min(|p_u-p_v|,\,n-|p_u-p_v|)$, cần cực tiểu hóa max trên các cạnh.
+  \vspace{0mm}
+
+  \begin{center}
+  \renewcommand{\arraystretch}{1.25}\setlength{\tabcolsep}{2.5pt}
+  \fontsize{7.5}{8.5}\selectfont
+  \makebox[\textwidth][c]{\begin{tabular}{@{}>{\raggedright}p{1.55cm}>{\raggedright}p{2.6cm}>{\raggedright}p{2.3cm}>{\raggedright\arraybackslash}p{3.35cm}@{}}
+    \hline
+    & \textbf{CP-SAT} & \textbf{CPLEX CP} & \textbf{Gurobi (MIP)}\\\hline
+    Positions & \api{NewIntVar(0,n-1)} & \api{integer\_var\_list(\allowbreak n,0,n-1)} & binaries \api{x[v,l]} + integer \api{p[v] == quicksum(l * x[v,l])}\\\hline
+    Permutation & \api{AddAllDifferent(\allowbreak positions)} & \api{all\_diff(positions)} & assignment: \api{labels.sum(v,"*")==1}, \api{labels.sum("*",l)==1}\\\hline
+    $|p_u-p_v|$ & \api{AddAbsEquality(diff, p\_u-p\_v)} & \api{cp\_abs(p\_u - p\_v)} inline & \api{delta == p\_u-p\_v} (aux var), then \api{addGenConstrAbs(diff, delta)}\\\hline
+    Circular distance & \api{Add(comp == n - diff)}, then \api{AddMinEquality(dist, [diff, comp])} & \api{cp\_min(abs, n - abs)} inline & \api{comp == n - diff}, then \api{addGenConstrMin(dist, [diff, comp])}\\\hline
+    Max over edges & \api{AddMaxEquality(bw, distances)} & \api{cp\_max(distances)} & linear: \api{bw >= dist} per edge\\\hline
+    Objective & \api{Minimize(bw)} & \api{minimize(bandwidth)} & \api{setObjective(bw, MINIMIZE)}\\\hline
+    Time limit & \api{parameters.\allowbreak max\_time\_in\_\allowbreak seconds} & \api{solve(TimeLimit=...)} & \api{Params.TimeLimit}\\\hline
+  \end{tabular}}
+  \end{center}
+\end{frame}
+\endgroup
+\end{document}

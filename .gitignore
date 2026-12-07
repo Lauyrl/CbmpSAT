@@ -21,6 +21,9 @@ CBMP/
 
 *.bbl
 *.blg
+*.nav
+*.snm
+*.toc
 
 # Local references and temporary experiment outputs
 ref/
